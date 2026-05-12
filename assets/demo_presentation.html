@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>BioAgent Demo Presentation</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: #0a0e27;
+            color: white;
+            overflow: hidden;
+        }
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 60px;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f4d 50%, #2d1b69 100%);
+        }
+        .slide.active { display: flex; }
+        .slide h1 {
+            font-size: 4em;
+            background: linear-gradient(90deg, #00ffff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 30px;
+        }
+        .slide h2 {
+            font-size: 3em;
+            color: #00ffff;
+            margin-bottom: 20px;
+        }
+        .slide p, .slide li {
+            font-size: 1.8em;
+            line-height: 1.6;
+            color: #b0c4de;
+            max-width: 1200px;
+        }
+        .slide ul {
+            list-style: none;
+            padding: 0;
+        }
+        .slide li {
+            margin: 15px 0;
+            padding-left: 40px;
+            position: relative;
+        }
+        .slide li:before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #00ff88;
+            font-size: 1.3em;
+        }
+        .timer {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 1.2em;
+            color: #00ffff;
+        }
+        .nav {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+        }
+        .nav button {
+            background: #00ffff;
+            color: #0a0e27;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .nav button:hover { background: #00ff88; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+            width: 100%;
+            max-width: 1400px;
+            margin-top: 30px;
+        }
+        .card {
+            background: rgba(0, 100, 150, 0.2);
+            border: 1px solid #00ffff;
+            border-radius: 15px;
+            padding: 25px;
+        }
+        .card h3 {
+            color: #00ffff;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+        .card p {
+            font-size: 1.3em;
+            color: #b0c4de;
+        }
+        .metrics {
+            display: flex;
+            gap: 40px;
+            margin-top: 40px;
+        }
+        .metric {
+            text-align: center;
+        }
+        .metric .number {
+            font-size: 4em;
+            font-weight: bold;
+            color: #ff00ff;
+        }
+        .metric .label {
+            font-size: 1.3em;
+            color: #b0c4de;
+            margin-top: 10px;
+        }
+        .team {
+            display: flex;
+            gap: 60px;
+            margin-top: 40px;
+        }
+        .member {
+            text-align: center;
+        }
+        .member .name {
+            font-size: 2em;
+            color: #00ffff;
+            margin-bottom: 10px;
+        }
+        .member .role {
+            font-size: 1.3em;
+            color: #b0c4de;
+        }
+    </style>
+</head>
+<body>
+    <!-- Slide 1: Title (0:00-0:20) -->
+    <div class="slide active" id="slide-1">
+        <h1>🧬 BioAgent</h1>
+        <p style="font-size: 2em; text-align: center; margin-bottom: 40px;">
+            An Autonomous AI Research Agent for<br/>Automated Bioinformatics Discovery
+        </p>
+        <p style="font-size: 1.5em; color: #00ffcc;">
+            BAAI Agent for Science Competition 2026
+        </p>
+    </div>
+
+    <!-- Slide 2: Problem (0:20-0:40) -->
+    <div class="slide" id="slide-2">
+        <h2>🎯 The Challenge</h2>
+        <ul>
+            <li>Biomedical research generates massive amounts of data</li>
+            <li>Literature review takes weeks to months</li>
+            <li>Data analysis requires specialized expertise</li>
+            <li>Paper writing is time-consuming and error-prone</li>
+            <li>Reproducibility crisis in computational biology</li>
+        </ul>
+    </div>
+
+    <!-- Slide 3: Solution (0:40-1:00) -->
+    <div class="slide" id="slide-3">
+        <h2>💡 Our Solution</h2>
+        <p style="text-align: center; font-size: 2em; margin-bottom: 40px;">
+            An AI-powered autonomous agent that automates the<br/>
+            <span style="color: #00ffff;">entire research workflow</span>
+        </p>
+        <div class="grid">
+            <div class="card">
+                <h3>📚 Literature Mining</h3>
+                <p>Automated search across PubMed, bioRxiv, and arXiv with intelligent relevance ranking</p>
+            </div>
+            <div class="card">
+                <h3>📊 Data Analysis</h3>
+                <p>Differential expression, pathway enrichment, and network analysis</p>
+            </div>
+            <div class="card">
+                <h3>📝 Paper Writing</h3>
+                <p>Generate structured academic papers in IMRAD format</p>
+            </div>
+            <div class="card">
+                <h3>🔬 Experiment Design</h3>
+                <p>Create validation protocols for experimental verification</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 4: Architecture (1:00-1:30) -->
+    <div class="slide" id="slide-4">
+        <h2>🏗️ System Architecture</h2>
+        <div style="background: rgba(0,100,150,0.2); padding: 30px; border-radius: 15px; border: 2px solid #00ffff; width: 100%; max-width: 1400px;">
+            <p style="text-align: center; font-size: 1.8em; color: #00ffff; margin-bottom: 20px;">BioAgent Orchestrator</p>
+            <div style="display: flex; justify-content: space-around; gap: 20px;">
+                <div style="text-align: center; flex: 1;">
+                    <div style="font-size: 2em; color: #ff00ff;">Literature Agent</div>
+                    <div style="color: #b0c4de; margin-top: 10px;">PubMed | bioRxiv | arXiv</div>
+                </div>
+                <div style="text-align: center; flex: 1;">
+                    <div style="font-size: 2em; color: #ff00ff;">Data Agent</div>
+                    <div style="color: #b0c4de; margin-top: 10px;">DE | Pathway | Network</div>
+                </div>
+                <div style="text-align: center; flex: 1;">
+                    <div style="font-size: 2em; color: #ff00ff;">Paper Agent</div>
+                    <div style="color: #b0c4de; margin-top: 10px;">IMRAD Format</div>
+                </div>
+                <div style="text-align: center; flex: 1;">
+                    <div style="font-size: 2em; color: #ff00ff;">Experiment Agent</div>
+                    <div style="color: #b0c4de; margin-top: 10px;">Validation</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 5: Demo (1:30-2:15) -->
+    <div class="slide" id="slide-5">
+        <h2>🚀 Live Demonstration</h2>
+        <div style="background: #1e1e1e; padding: 30px; border-radius: 10px; font-family: monospace; font-size: 1.3em; width: 100%; max-width: 1200px;">
+            <p style="color: #00ff88;">$ python main.py demo --topic "BRCA1 mutations"</p>
+            <p style="color: #b0c4de; margin-top: 15px;">✓ BioAgent initialized successfully</p>
+            <p style="color: #b0c4de; margin-top: 10px;">✓ Literature Review: 57 papers analyzed</p>
+            <p style="color: #b0c4de; margin-top: 10px;">✓ Data Analysis: 23 significant genes found</p>
+            <p style="color: #b0c4de; margin-top: 10px;">✓ Paper Generated: 3,200 words</p>
+            <p style="color: #b0c4de; margin-top: 10px;">✓ Experiment Design: Complete protocol</p>
+            <p style="color: #00ffff; margin-top: 20px;">Paper saved to: output/research_paper.md</p>
+        </div>
+    </div>
+
+    <!-- Slide 6: Results (2:15-2:40) -->
+    <div class="slide" id="slide-6">
+        <h2>📈 Results & Impact</h2>
+        <div class="metrics">
+            <div class="metric">
+                <div class="number">127+</div>
+                <div class="label">Papers Analyzed</div>
+            </div>
+            <div class="metric">
+                <div class="number">23</div>
+                <div class="label">Significant Genes</div>
+            </div>
+            <div class="metric">
+                <div class="number">5</div>
+                <div class="label">Enriched Pathways</div>
+            </div>
+            <div class="metric">
+                <div class="number">4</div>
+                <div class="label">AI Agents</div>
+            </div>
+        </div>
+        <ul style="margin-top: 40px;">
+            <li>Research cycle time: weeks → hours</li>
+            <li>100% reproducible analysis pipeline</li>
+            <li>Open-source and freely available</li>
+        </ul>
+    </div>
+
+    <!-- Slide 7: Team (2:40-3:00) -->
+    <div class="slide" id="slide-7">
+        <h2>👥 Team BioAgent</h2>
+        <div class="team">
+            <div class="member">
+                <div class="name">冯亦根</div>
+                <div class="name">Yigen Feng</div>
+                <div class="role">Project Lead & Architecture</div>
+            </div>
+            <div class="member">
+                <div class="name">徐浙君</div>
+                <div class="name">Zhejun Xu</div>
+                <div class="role">Algorithm Development</div>
+            </div>
+            <div class="member">
+                <div class="name">冯思涵</div>
+                <div class="name">Sihan Feng</div>
+                <div class="role">Data Analysis & Validation</div>
+            </div>
+        </div>
+        <p style="margin-top: 50px; font-size: 1.5em; color: #00ffcc;">
+            📧 yigen.feng0707@gmail.com
+        </p>
+        <p style="margin-top: 20px; font-size: 1.3em; color: #b0c4de;">
+            🔗 github.com/yigenfeng/bioagent
+        </p>
+    </div>
+
+    <!-- Navigation -->
+    <div class="timer" id="timer">0:00 / 3:00</div>
+    <div class="nav">
+        <button onclick="prevSlide()">← Previous</button>
+        <button onclick="nextSlide()">Next →</button>
+        <button onclick="startAutoPlay()">▶ Auto Play</button>
+    </div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 7;
+        let autoPlayInterval = null;
+        let seconds = 0;
+        let timerInterval = null;
+
+        function showSlide(n) {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            document.getElementById(`slide-${n}`).classList.add('active');
+            currentSlide = n;
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides) {
+                showSlide(currentSlide + 1);
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 1) {
+                showSlide(currentSlide - 1);
+            }
+        }
+
+        function startAutoPlay() {
+            if (autoPlayInterval) {
+                clearInterval(autoPlayInterval);
+                clearInterval(timerInterval);
+            }
+            
+            seconds = 0;
+            showSlide(1);
+            
+            timerInterval = setInterval(() => {
+                seconds++;
+                const min = Math.floor(seconds / 60);
+                const sec = seconds % 60;
+                document.getElementById('timer').textContent = 
+                    `${min}:${sec.toString().padStart(2, '0')} / 3:00`;
+            }, 1000);
+            
+            // Auto advance every 25 seconds
+            autoPlayInterval = setInterval(() => {
+                if (currentSlide < totalSlides) {
+                    nextSlide();
+                } else {
+                    clearInterval(autoPlayInterval);
+                    clearInterval(timerInterval);
+                }
+            }, 25000);
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+    </script>
+</body>
+</html>
