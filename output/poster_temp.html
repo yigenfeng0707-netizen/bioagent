@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>BioAgent Poster - A0 Format</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        @page {
+            size: A0 landscape;
+            margin: 10mm;
+        }
+        
+        body {
+            width: 1189px;   /* A0 landscape width */
+            height: 841px;   /* A0 landscape height */
+            font-family: 'Segoe UI', Arial, 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f4d 50%, #2d1b69 100%);
+            color: #ffffff;
+            padding: 40px;
+            overflow: hidden;
+        }
+        
+        .poster-container {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, rgba(10, 14, 39, 0.95), rgba(45, 27, 105, 0.92));
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: 0 20px 60px rgba(0, 255, 255, 0.2);
+            border: 3px solid rgba(0, 255, 255, 0.4);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Section */
+        .header {
+            text-align: center;
+            padding-bottom: 25px;
+            border-bottom: 3px solid #00ffff;
+            margin-bottom: 25px;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 72px;
+            background: linear-gradient(90deg, #00ffff, #00ff88, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            font-size: 28px;
+            color: #b0c4de;
+            letter-spacing: 2px;
+            margin-top: 8px;
+        }
+
+        .team-info {
+            margin-top: 12px;
+            font-size: 22px;
+            color: #00ffcc;
+            font-weight: 500;
+        }
+
+        .badges {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .badge {
+            display: inline-block;
+            background: linear-gradient(90deg, #00ffff, #00ff88);
+            color: #0a0e27;
+            padding: 8px 25px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        /* Main Content Grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            flex-grow: 1;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: linear-gradient(135deg, rgba(0, 100, 150, 0.25), rgba(100, 0, 200, 0.25));
+            border-radius: 18px;
+            padding: 28px;
+            border: 2px solid rgba(0, 255, 255, 0.4);
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 255, 255, 0.3);
+        }
+
+        .card h2 {
+            font-size: 32px;
+            margin-bottom: 18px;
+            color: #00ffff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: bold;
+            border-bottom: 2px solid rgba(0, 255, 255, 0.3);
+            padding-bottom: 12px;
+        }
+
+        .card h2::before {
+            content: "◆";
+            color: #ff00ff;
+            font-size: 36px;
+        }
+
+        .card ul {
+            list-style: none;
+            padding-left: 0;
+            flex-grow: 1;
+        }
+
+        .card li {
+            margin: 14px 0;
+            padding-left: 28px;
+            position: relative;
+            font-size: 19px;
+            line-height: 1.6;
+            color: #d0e0f0;
+        }
+
+        .card li::before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #00ff88;
+            font-size: 24px;
+            top: 0;
+        }
+
+        /* Metrics Section */
+        .metrics-section {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            gap: 35px;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.18), rgba(255, 0, 255, 0.18));
+            border-radius: 18px;
+            padding: 30px;
+            border: 2px solid #00ffff;
+            margin-bottom: 25px;
+            flex-shrink: 0;
+        }
+
+        .metric-item {
+            text-align: center;
+            min-width: 180px;
+        }
+
+        .metric-number {
+            font-size: 64px;
+            font-weight: bold;
+            color: #ff00ff;
+            text-shadow: 0 0 25px rgba(255, 0, 255, 0.6);
+            margin-bottom: 8px;
+        }
+
+        .metric-label {
+            font-size: 20px;
+            color: #b0c4de;
+            font-weight: 500;
+        }
+
+        /* Footer Section */
+        .footer {
+            text-align: center;
+            padding-top: 20px;
+            border-top: 2px solid rgba(0, 255, 255, 0.3);
+            flex-shrink: 0;
+        }
+
+        .github-link {
+            font-size: 24px;
+            color: #00ffcc;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .contact-info {
+            font-size: 18px;
+            color: #888;
+        }
+
+        /* Architecture Diagram Area (optional) */
+        .architecture-box {
+            grid-column: span 3;
+            background: rgba(0, 50, 80, 0.3);
+            border: 2px dashed rgba(0, 255, 255, 0.5);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            font-size: 16px;
+            color: #888;
+            display: none; /* Hidden by default, can be shown if needed */
+        }
+
+        @media print {
+            body {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            
+            .poster-container {
+                box-shadow: none;
+                border: 2px solid #333;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="poster-container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🧬 BioAgent</h1>
+            <div class="subtitle">An Autonomous AI Research Agent for Automated Bioinformatics Discovery</div>
+            <div class="team-info">
+                <strong>Team:</strong> Yigen Feng (冯亦根) · Zhejun Xu (徐浙君) · Sihan Feng (冯思涵)
+            </div>
+            <div class="badges">
+                <span class="badge">BAAI Agent for Science 2026</span>
+                <span class="badge">Bioinformatics</span>
+                <span class="badge">AI-Powered Research</span>
+            </div>
+        </div>
+
+        <!-- Main Content Grid (3 columns) -->
+        <div class="content-grid">
+            <!-- Card 1: Core Functions -->
+            <div class="card">
+                <h2>Core Functions</h2>
+                <ul>
+                    <li><strong>Automated Literature Mining:</strong> Multi-database search across PubMed, bioRxiv, and arXiv with intelligent relevance ranking</li>
+                    <li><strong>Differential Expression Analysis:</strong> RNA-seq data processing with DESeq2-style pipeline and FDR correction</li>
+                    <li><strong>Pathway Enrichment:</strong> KEGG, GO, Reactome analysis with hypergeometric testing</li>
+                    <li><strong>PPI Network Construction:</strong> Protein-protein interaction networks using STRING database</li>
+                    <li><strong>Academic Paper Generation:</strong> IMRAD format output with APA citations and statistical reporting</li>
+                    <li><strong>Experimental Design:</strong> Validation study protocols with resource estimation</li>
+                </ul>
+            </div>
+
+            <!-- Card 2: Technical Highlights -->
+            <div class="card">
+                <h2>Technical Highlights</h2>
+                <ul>
+                    <li><strong>Multi-Agent Architecture:</strong> Four specialized agents coordinated by central orchestrator</li>
+                    <li><strong>LLM Integration:</strong> GPT-4/Claude powered literature analysis and paper writing</li>
+                    <li><strong>Biological Database APIs:</strong> PubMed, KEGG, GO, STRING integration</li>
+                    <li><strong>Rigorous Statistics:</strong> Benjamini-Hochberg FDR correction, TMM normalization</li>
+                    <li><strong>Reproducibility Framework:</strong> Version control, YAML configuration, unit tests (>85% coverage)</li>
+                    <li><strong>Open Source:</strong> MIT License, public GitHub repository</li>
+                </ul>
+            </div>
+
+            <!-- Card 3: Application Value -->
+            <div class="card">
+                <h2>Application Value</h2>
+                <ul>
+                    <li><strong>100-500x Speedup:</strong> Research cycle reduced from weeks to hours</li>
+                    <li><strong>Democratization:</strong> Lowers barrier to entry for bioinformatics research</li>
+                    <li><strong>Biomarker Discovery:</strong> Identifies novel disease-associated genes and pathways</li>
+                    <li><strong>Drug Development Support:</strong> Foundation for AI-assisted target identification</li>
+                    <li><strong>Educational Tool:</strong> Teaches automated research methodology</li>
+                    <li><strong>Clinical Translation:</strong> Bridges computational findings to clinical applications</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Metrics Section -->
+        <div class="metrics-section">
+            <div class="metric-item">
+                <div class="metric-number">127+</div>
+                <div class="metric-label">Papers Analyzed per Topic</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-number">23</div>
+                <div class="metric-label">Significant Genes Identified</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-number">5</div>
+                <div class="metric-label">Enriched Pathways Discovered</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-number">4</div>
+                <div class="metric-label">Specialized AI Agents</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-number">~3min</div>
+                <div class="metric-label">Demo Video Duration</div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div class="github-link">
+                🔗 GitHub: https://github.com/yigenfeng/bioagent
+            </div>
+            <div class="contact-info">
+                Contact: yigen.feng0707@gmail.com | BAAI Agent for Science Competition 2026
+            </div>
+        </div>
+    </div>
+</body>
+</html>

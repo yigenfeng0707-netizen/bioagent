@@ -1,0 +1,44 @@
+﻿BIOAGENT DEMO VIDEO GENERATION INSTRUCTIONS
+==========================================
+
+The automatic video generation could not be completed.
+Please follow these steps manually:
+
+OPTION 1: Using Python Script (Recommended)
+-------------------------------------------
+1. Open Command Prompt or PowerShell
+2. Navigate to project directory:
+   cd d:\openfang\bioagent
+3. Run the video generation script:
+   python generate_final_video.py
+   OR
+   py generate_final_video.py
+
+OPTION 2: Screen Recording (Easiest)
+----------------------------------
+1. Open Chrome/Edge browser
+2. Navigate to: d:\openfang\bioagent\assets\demo_with_voice.html
+3. Press Win+Alt+R to start screen recording (Xbox Game Bar)
+4. Click the play/auto-play button on the page
+5. Wait for demonstration to complete (~2 minutes 40 seconds)
+6. Press Win+Alt+R again to stop recording
+7. Video will be saved to: Videos\Captures\
+8. Rename to: BioAgent_Demo.mp4
+9. Copy to: d:\openfang\bioagent\output\
+
+OPTION 3: Install FFmpeg and Re-run
+----------------------------------
+1. Download FFmpeg: https://ffmpeg.org/download.html
+2. Extract to C:\ffmpeg\
+3. Add C:\ffmpeg\bin to system PATH
+4. Re-run this script or use OPTION 1
+
+VIDEO REQUIREMENTS (Competition):
+- Format: MP4
+- Duration: < 3 minutes (target: 2m 40s)
+- Resolution: >= 720p (1280x720 recommended)
+- Content: Project demo with Chinese voice narration
+- Subtitles: Should not cover main content
+
+Current Status: Placeholder only - needs manual generation
+Generated: 2026-05-12 20:24:15
