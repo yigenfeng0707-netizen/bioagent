@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioAgent - 一键生成所有PDF材料</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0a0e27, #1a1f4d, #2d1b69);
+            color: #fff;
+            min-height: 100vh;
+            padding: 40px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .header h1 {
+            font-size: 48px;
+            background: linear-gradient(90deg, #00ffff, #00ff88, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+        }
+        .header p {
+            font-size: 20px;
+            color: #b0c4de;
+        }
+        .progress-bar {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            height: 40px;
+            margin-bottom: 30px;
+            overflow: hidden;
+            position: relative;
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #00ffff, #00ff88);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #0a0e27;
+        }
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .step {
+            background: rgba(0,100,150,0.2);
+            border: 2px solid rgba(0,255,255,0.3);
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s;
+        }
+        .step.completed {
+            border-color: #00ff88;
+            background: rgba(0,255,136,0.1);
+        }
+        .step.active {
+            border-color: #ff00ff;
+            background: rgba(255,0,255,0.1);
+            box-shadow: 0 0 20px rgba(255,0,255,0.3);
+        }
+        .step h3 {
+            font-size: 24px;
+            color: #00ffff;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .step p {
+            font-size: 14px;
+            color: #b0c4de;
+            margin-bottom: 15px;
+        }
+        .step button {
+            background: linear-gradient(90deg, #00ffff, #00ff88);
+            color: #0a0e27;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .step button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(0,255,255,0.5);
+        }
+        .step button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .checklist {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+        .checklist h2 {
+            font-size: 28px;
+            color: #00ffff;
+            margin-bottom: 15px;
+        }
+        .checklist ul {
+            list-style: none;
+        }
+        .checklist li {
+            font-size: 16px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .checkmark {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .checkmark.pending {
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+        }
+        .checkmark.done {
+            background: #00ff88;
+            color: #0a0e27;
+        }
+        .final-step {
+            background: linear-gradient(135deg, rgba(255,0,255,0.2), rgba(0,255,255,0.2));
+            border: 2px solid #ff00ff;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+        }
+        .final-step h2 {
+            font-size: 32px;
+            margin-bottom: 15px;
+        }
+        .final-step p {
+            font-size: 16px;
+            color: #b0c4de;
+            margin-bottom: 20px;
+        }
+        .final-step button {
+            background: linear-gradient(90deg, #ff00ff, #00ffff);
+            color: #0a0e27;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧬 BioAgent 提交材料生成工具</h1>
+            <p>一键生成所有比赛需要的PDF文件</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill">0%</div>
+        </div>
+
+        <div class="checklist">
+            <h2>📋 比赛要求检查清单</h2>
+            <ul id="checklistItems">
+                <li>
+                    <span class="checkmark pending" id="check1">?</span>
+                    <span>技术报告: 英文, ≤9页, PDF格式, ICLR模板</span>
+                </li>
+                <li>
+                    <span class="checkmark pending" id="check2">?</span>
+                    <span>海报: 包含作品名称/核心功能/技术亮点/应用价值/团队信息, PDF格式</span>
+                </li>
+                <li>
+                    <span class="checkmark pending" id="check3">?</span>
+                    <span>Demo视频: MP4格式, ≤3分钟, 带语音讲解</span>
+                </li>
+                <li>
+                    <span class="checkmark pending" id="check4">?</span>
+                    <span>代码仓库: GitHub公开仓库</span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="steps">
+            <div class="step" id="step1">
+                <h3>📄 生成技术报告PDF</h3>
+                <p>将完整的9页英文技术报告转换为PDF格式</p>
+                <button onclick="generateTechReport()">打开技术报告 → 另存为PDF</button>
+            </div>
+            <div class="step" id="step2">
+                <h3>🎨 生成海报PDF</h3>
+                <p>将海报页面转换为PDF格式(A1横向)</p>
+                <button onclick="generatePoster()">打开海报 → 另存为PDF</button>
+            </div>
+            <div class="step" id="step3">
+                <h3>🎬 录制Demo视频</h3>
+                <p>使用浏览器录屏功能录制3分钟演示视频</p>
+                <button onclick="recordDemo()">打开Demo → 开始录制</button>
+            </div>
+            <div class="step" id="step4">
+                <h3>📦 打包提交材料</h3>
+                <p>将所有生成的文件打包为ZIP提交包</p>
+                <button onclick="finalizePackage()">生成最终提交包</button>
+            </div>
+        </div>
+
+        <div class="final-step">
+            <h2>✅ 完成后检查</h2>
+            <p>所有文件生成后,请检查以下目录:</p>
+            <p><code>d:\openfang\bioagent\output\</code></p>
+            <p>包含: technical_report.pdf, poster.pdf, demo.mp4</p>
+            <button onclick="openOutput()">打开输出目录</button>
+        </div>
+    </div>
+
+    <script>
+        let completedSteps = 0;
+        const totalSteps = 4;
+
+        function updateProgress() {
+            const percent = (completedSteps / totalSteps) * 100;
+            const fill = document.getElementById('progressFill');
+            fill.style.width = percent + '%';
+            fill.textContent = Math.round(percent) + '%';
+        }
+
+        function markStep(stepId, done = true) {
+            const step = document.getElementById('step' + stepId);
+            step.classList.add(done ? 'completed' : 'active');
+            step.classList.remove(done ? 'active' : 'completed');
+            
+            const check = document.getElementById('check' + stepId);
+            check.classList.remove('pending');
+            check.classList.add('done');
+            check.textContent = '✓';
+            
+            if (done) completedSteps++;
+            updateProgress();
+        }
+
+        function generateTechReport() {
+            // 打开技术报告HTML
+            const techReportPath = 'file:///d:/openfang/bioagent/docs/technical_report_final.html';
+            window.open(techReportPath, '_blank');
+            
+            // 显示操作提示
+            alert('技术报告已在新窗口打开!\n\n请按以下步骤保存为PDF:\n1. 按 Ctrl+P 打开打印对话框\n2. 选择"另存为PDF"\n3. 纸张大小: A4\n4. 边距: 默认\n5. 勾选"背景图形"\n6. 点击"保存"\n7. 保存到: d:\\openfang\\bioagent\\output\\technical_report.pdf');
+            
+            markStep(1);
+        }
+
+        function generatePoster() {
+            // 打开海报HTML
+            const posterPath = 'file:///d:/openfang/bioagent/assets/poster_pdf.html';
+            window.open(posterPath, '_blank');
+            
+            // 显示操作提示
+            alert('海报已在新窗口打开!\n\n请按以下步骤保存为PDF:\n1. 按 Ctrl+P 打开打印对话框\n2. 选择"另存为PDF"\n3. 纸张大小: A1\n4. 方向: 横向\n5. 边距: 无\n6. 勾选"背景图形"\n7. 点击"保存"\n8. 保存到: d:\\openfang\\bioagent\\output\\poster.pdf');
+            
+            markStep(2);
+        }
+
+        function recordDemo() {
+            // 打开Demo HTML
+            const demoPath = 'file:///d:/openfang/bioagent/assets/demo_with_voice.html';
+            window.open(demoPath, '_blank');
+            
+            // 显示操作提示
+            alert('Demo演示已在新窗口打开!\n\n请按以下步骤录制视频:\n1. 按 Win+Alt+R 开始Windows录屏\n   或使用其他录屏软件\n2. 在Demo页面点击"自动播放(带语音)"\n3. 等待自动播放完成(约2分40秒)\n4. 按 Win+Alt+R 停止录制\n5. 视频将保存到: 视频\\捕获\\文件夹\n6. 将视频复制到: d:\\openfang\\bioagent\\output\\demo.mp4');
+            
+            markStep(3);
+        }
+
+        function finalizePackage() {
+            // 创建输出目录
+            const fso = new ActiveXObject("Scripting.FileSystemObject");
+            const outputDir = "d:\\openfang\\bioagent\\output";
+            
+            if (!fso.FolderExists(outputDir)) {
+                fso.CreateFolder(outputDir);
+            }
+            
+            alert('请确认以下文件已生成:\n\n' +
+                  '✓ technical_report.pdf\n' +
+                  '✓ poster.pdf\n' +
+                  '✓ demo.mp4\n\n' +
+                  '所有文件应位于: d:\\openfang\\bioagent\\output\\');
+            
+            markStep(4);
+        }
+
+        function openOutput() {
+            const shell = new ActiveXObject("WScript.Shell");
+            shell.Run("explorer d:\\openfang\\bioagent\\output");
+        }
+
+        // 初始化
+        updateProgress();
+    </script>
+</body>
+</html>

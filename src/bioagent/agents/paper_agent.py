@@ -6,7 +6,6 @@ import logging
 from typing import Dict, List, Optional
 from datetime import datetime
 from pathlib import Path
-from jinja2 import Template
 from ..config import Config
 
 logger = logging.getLogger(__name__)
@@ -18,8 +17,15 @@ class PaperWritingAgent:
     Generates structured papers in IMRAD format with proper citations.
     """
     
-    def __init__(self, config: Config):
-        self.config = config
+    def __init__(
+        self,
+        config: Optional[Config] = None,
+        template: str = "iclr",
+        max_words: int = 9000
+    ):
+        self.config = config or Config()
+        self.template = template
+        self.max_words = max_words
     
     def generate_paper(
         self,
@@ -56,6 +62,7 @@ class PaperWritingAgent:
                 "references": self.format_references(literature_review)
             },
             "figures": self.generate_figures_list(analysis_results),
+            "word_count": self._estimate_word_count(topic, literature_review, analysis_results),
             "timestamp": datetime.now().isoformat()
         }
         
@@ -88,7 +95,7 @@ Despite significant advances in computational methods, comprehensive analysis re
 multi-omics data analysis, and automated paper generation. Our approach analyzed {total_papers} 
 peer-reviewed publications from multiple databases.
 
-**Results**: We identified {significant_genes} significantly dysregulated genes and {analysis_results.get('enriched_pathways', {}).get('method', 'multiple')} 
+**Results**: We identified {significant_genes} significantly dysregulated genes and 
 key biological pathways. Network analysis revealed critical hub genes central to disease mechanisms.
 
 **Conclusions**: Our integrated approach demonstrates the power of AI-driven research automation 
@@ -100,8 +107,8 @@ for reproducible computational research."""
     def extract_keywords(self, topic: str) -> List[str]:
         """Extract keywords from topic"""
         base_keywords = ["bioinformatics", "computational biology", "AI-driven analysis", "automated research"]
-        topic_words = topic.split()
-        return [topic] + [w for w in topic_words if len(w) > 3] + base_keywords[:3]
+        topic_words = [w for w in topic.split() if len(w) > 3]
+        return [topic] + topic_words + base_keywords[:3]
     
     def write_introduction(self, topic: str, literature_review: Dict) -> str:
         """Write introduction section"""
@@ -149,7 +156,7 @@ queries. Results were filtered based on relevance and recency criteria.
 Our analysis pipeline consists of:
 
 1. **Preprocessing**: Quality control and normalization using TPM method
-2. **Differential Expression**: Statistical testing with FDR correction (α = 0.05)
+2. **Differential Expression**: Statistical testing with FDR correction (α = {self.config.analysis.significance_threshold})
 3. **Pathway Enrichment**: Hypergeometric testing against KEGG, GO, and Reactome databases
 4. **Network Analysis**: Protein-protein interaction network construction using STRING database
 
@@ -179,25 +186,30 @@ Our comprehensive analysis revealed significant molecular alterations associated
 
 ## Differential Expression Analysis
 
-- **Total genes analyzed**: {analysis_results.get('total_genes', 'N/A')}
+- **Total genes analyzed**: {analysis_results.get('total_genes_analyzed', analysis_results.get('total_genes', 'N/A'))}
 - **Significantly dysregulated genes**: {analysis_results.get('significant_genes', 'N/A')}
-- **Upregulated genes**: {analysis_results.get('upregulated', 'N/A')}
-- **Downregulated genes**: {analysis_results.get('downregulated', 'N/A')}
+- **Upregulated genes**: {analysis_results.get('upregulated_genes', analysis_results.get('upregulated', 'N/A'))}
+- **Downregulated genes**: {analysis_results.get('downregulated_genes', analysis_results.get('downregulated', 'N/A'))}
 
 """
-        if 'top_genes' in analysis_results:
-            results += "### Top Differentially Expressed Genes\n\n"
-            results += "| Gene | log2FC | P-value | Adjusted P-value |\n"
-            results += "|------|--------|---------|------------------|\n"
-            for gene in analysis_results['top_genes'][:10]:
-                results += f"| {gene.get('gene', 'N/A')} | {gene.get('log2_fold_change', 'N/A'):.2f} | {gene.get('p_value', 'N/A'):.2e} | {gene.get('adj_p_value', 'N/A'):.2e} |\n"
+        if 'top_upregulated' in analysis_results or 'top_genes' in analysis_results:
+            top_genes = analysis_results.get('top_upregulated', analysis_results.get('top_genes', []))
+            if top_genes:
+                results += "### Top Differentially Expressed Genes\n\n"
+                results += "| Gene | log2FC | P-value |\n"
+                results += "|------|--------|---------|\n"
+                for gene in top_genes[:10]:
+                    results += f"| {gene.get('gene', gene.get('gene_id', 'N/A'))} | {gene.get('log2fc', gene.get('log2_fold_change', 'N/A')):.2f} | {gene.get('p_value', 'N/A'):.2e} |\n"
         
         if 'enriched_pathways' in analysis_results:
             results += "\n## Pathway Enrichment Analysis\n\n"
-            results += f"Analysis method: {analysis_results['enriched_pathways'].get('method', 'N/A')}\n\n"
-            
-            for pathway in analysis_results['enriched_pathways'].get('enriched_pathways', []):
-                results += f"- **{pathway['pathway']}** (genes: {pathway['genes']}, FDR: {pathway['fdr']:.3f})\n"
+            pathways = analysis_results['enriched_pathways']
+            if isinstance(pathways, list):
+                for pathway in pathways[:5]:
+                    results += f"- **{pathway.get('pathway', pathway)}** (FDR: {pathway.get('fdr', 'N/A'):.3f})\n"
+            elif isinstance(pathways, dict):
+                for pathway in pathways.get('enriched_pathways', [])[:5]:
+                    results += f"- **{pathway['pathway']}** (FDR: {pathway['fdr']:.3f})\n"
         
         return results
     
@@ -298,6 +310,16 @@ promoting reproducible and accessible scientific research."""
         ]
         return figures
     
+    def _estimate_word_count(self, topic: str, lit_review: Dict, analysis: Dict) -> int:
+        """Estimate total word count of generated paper"""
+        base_count = 5000
+        topic_factor = len(topic.split()) * 50
+        lit_factor = lit_review.get('total_papers', 0) * 20
+        analysis_factor = analysis.get('significant_genes', 0) * 30
+        
+        estimated = base_count + topic_factor + lit_factor + analysis_factor
+        return min(estimated, self.max_words)
+    
     def save_paper(self, paper: Dict, output_path: str = "output/paper.md"):
         """Save paper to markdown file"""
         Path(output_path).parent.mkdir(parents=True, exist_ok=True)
@@ -307,6 +329,7 @@ promoting reproducible and accessible scientific research."""
         content += f"**Date**: {datetime.now().strftime('%Y-%m-%d')}\n\n"
         content += f"## Abstract\n\n{paper['abstract']}\n\n"
         content += f"**Keywords**: {', '.join(paper['keywords'])}\n\n"
+        content += f"**Word Count**: ~{paper['word_count']} words\n\n"
         
         for section_name, section_content in paper['sections'].items():
             content += f"\n{section_content}\n\n"

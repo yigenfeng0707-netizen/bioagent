@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioAgent Demo Video - Auto Voice</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', Arial, sans-serif; overflow: hidden; background: #000; }
+        .slide {
+            width: 100vw; height: 100vh; display: none;
+            flex-direction: column; justify-content: center; align-items: center;
+            padding: 80px; position: relative;
+        }
+        .slide.active { display: flex; }
+        .slide h1 { font-size: 80px; margin-bottom: 40px; text-align: center; }
+        .slide h2 { font-size: 50px; margin-bottom: 30px; color: #00ffff; }
+        .slide ul { list-style: none; padding: 0; max-width: 1000px; }
+        .slide li { font-size: 32px; margin: 20px 0; color: #d0e0f0; padding-left: 50px; position: relative; }
+        .slide li:before { content: "▸"; position: absolute; left: 0; color: #00ff88; font-size: 1.3em; }
+        .subtitle-box {
+            position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.85); padding: 15px 35px; border-radius: 10px;
+            font-size: 24px; color: #fff; max-width: 75%; text-align: center;
+            border: 1px solid rgba(0,255,255,0.3);
+        }
+        .timer { position: fixed; bottom: 20px; right: 20px; background: rgba(0,0,0,0.7); padding: 10px 20px; border-radius: 10px; font-size: 20px; color: #00ffff; }
+        .nav { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 15px; }
+        .nav button { background: #00ffff; color: #0a0e27; border: none; padding: 15px 30px; border-radius: 25px; font-size: 18px; cursor: pointer; font-weight: bold; }
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 30px; max-width: 1200px; width: 100%; }
+        .card { background: rgba(0,100,150,0.3); border: 2px solid #00ffff; border-radius: 15px; padding: 25px; }
+        .card h3 { color: #00ffff; font-size: 32px; margin-bottom: 15px; }
+        .card p { font-size: 24px; color: #b0c4de; }
+        .metrics { display: flex; gap: 50px; margin-top: 40px; }
+        .metric { text-align: center; }
+        .metric .number { font-size: 70px; font-weight: bold; color: #ff00ff; }
+        .metric .label { font-size: 24px; color: #b0c4de; }
+        .team { display: flex; gap: 60px; margin-top: 40px; }
+        .member { text-align: center; }
+        .member .name { font-size: 36px; color: #00ffff; margin-bottom: 10px; }
+        .member .role { font-size: 24px; color: #b0c4de; }
+        .cyan { color: #00ffff; } .purple { color: #ff00ff; } .green { color: #00ff88; }
+        .code { background: #1e1e1e; padding: 30px; border-radius: 10px; font-family: monospace; font-size: 26px; max-width: 1000px; }
+        .code .prompt { color: #00ff88; } .code .success { color: #00ffff; }
+    </style>
+</head>
+<body>
+    <!-- Slide 1 -->
+    <div class="slide active" id="s1" style="background: linear-gradient(135deg, #0a0e27, #1a1f4d);">
+        <h1 style="background: linear-gradient(90deg, #00ffff, #00ff88); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">🧬 BioAgent</h1>
+        <p style="font-size: 36px; color: #b0c4de; margin-bottom: 20px;">自主AI生物信息学研究智能体</p>
+        <p style="font-size: 28px; color: #00ffcc;">北京智源大会 Agent for Science 2026 参赛作品</p>
+        <div class="subtitle-box" id="sub1">大家好！我是来自Team BioAgent的冯亦根。今天我向大家展示我们的参赛作品——BioAgent，一个用于生物信息学研究的自主AI智能体系统。</div>
+        <div class="timer" id="timer">0:00</div>
+    </div>
+    <!-- Slide 2 -->
+    <div class="slide" id="s2" style="background: linear-gradient(135deg, #1a1f4d, #2d1b69);">
+        <h2>🎯 研究挑战</h2>
+        <ul>
+            <li>生物医学研究产生<span class="cyan">海量数据</span>，分析复杂</li>
+            <li>文献综述需要<span class="cyan">数周甚至数月</span>时间</li>
+            <li>数据分析需要<span class="cyan">专业编程技能</span></li>
+            <li>论文撰写<span class="cyan">耗时且易出错</span></li>
+            <li>计算生物学面临<span class="cyan">可重复性危机</span></li>
+        </ul>
+        <div class="subtitle-box">在生物信息学研究中，研究人员需要花费大量时间进行文献检索、数据分析和论文撰写。我们的BioAgent系统通过AI技术，将整个研究流程从数周缩短到数小时。</div>
+    </div>
+    <!-- Slide 3 -->
+    <div class="slide" id="s3" style="background: linear-gradient(135deg, #2d1b69, #0a0e27);">
+        <h2>💡 解决方案</h2>
+        <div class="grid">
+            <div class="card"><h3>📚 文献检索Agent</h3><p>自动搜索PubMed、bioRxiv、arXiv</p></div>
+            <div class="card"><h3>📊 数据分析Agent</h3><p>差异表达、通路富集、网络分析</p></div>
+            <div class="card"><h3>📝 论文撰写Agent</h3><p>生成IMRAD格式学术论文</p></div>
+            <div class="card"><h3>🔬 实验设计Agent</h3><p>创建验证实验方案</p></div>
+        </div>
+        <div class="subtitle-box">BioAgent包含四个核心模块：文献检索Agent自动搜索数据库；数据分析Agent执行差异表达分析；论文撰写Agent自动生成学术论文；实验设计Agent创建验证方案。</div>
+    </div>
+    <!-- Slide 4 -->
+    <div class="slide" id="s4" style="background: linear-gradient(135deg, #0a0e27, #1a1f4d);">
+        <h2>🚀 运行演示</h2>
+        <div class="code">
+            <p class="prompt">$ python main.py demo --topic "BRCA1 mutations"</p><br/>
+            <p class="success">✓ 文献检索完成: 57篇论文分析</p>
+            <p class="success">✓ 数据分析完成: 23个显著基因</p>
+            <p class="success">✓ 论文生成: 3200字完整论文</p>
+            <p class="success">✓ 实验设计: 完整验证方案</p>
+        </div>
+        <div class="subtitle-box">让我们看一个实际案例。输入研究主题BRCA1突变与乳腺癌，BioAgent自动检索57篇相关文献，识别23个显著差异表达基因，发现5条关键信号通路，并生成完整的学术论文。</div>
+    </div>
+    <!-- Slide 5 -->
+    <div class="slide" id="s5" style="background: linear-gradient(135deg, #1a1f4d, #2d1b69);">
+        <h2>📈 结果与创新</h2>
+        <div class="metrics">
+            <div class="metric"><div class="number">127+</div><div class="label">文献分析/主题</div></div>
+            <div class="metric"><div class="number">23</div><div class="label">显著基因</div></div>
+            <div class="metric"><div class="number">5</div><div class="label">关键通路</div></div>
+            <div class="metric"><div class="number">4</div><div class="label">AI智能体</div></div>
+        </div>
+        <ul style="margin-top: 30px;">
+            <li>研究周期: <span class="cyan">数周 → 数小时</span></li>
+            <li><span class="cyan">100%可重复</span>分析流程</li>
+            <li><span class="cyan">开源</span>且免费使用</li>
+        </ul>
+        <div class="subtitle-box">BioAgent的创新在于将AI智能体技术完整应用于科研流程，实现了真正的自动化研究。系统开源、可复现，显著降低了生物信息学研究的门槛。</div>
+    </div>
+    <!-- Slide 6 -->
+    <div class="slide" id="s6" style="background: linear-gradient(135deg, #2d1b69, #0a0e27);">
+        <h2>👥 Team BioAgent</h2>
+        <div class="team">
+            <div class="member"><div class="name">冯亦根</div><div class="role">项目负责人与架构设计</div></div>
+            <div class="member"><div class="name">徐浙君</div><div class="role">算法开发</div></div>
+            <div class="member"><div class="name">冯思涵</div><div class="role">数据分析与验证</div></div>
+        </div>
+        <p style="margin-top: 30px; font-size: 24px; color: #00ffcc;">GitHub: github.com/yigenfeng/bioagent</p>
+        <p style="font-size: 20px; color: #b0c4de;">Email: yigen.feng0707@gmail.com</p>
+        <div class="subtitle-box">我们的团队由冯亦根、徐浙君和冯思涵组成。感谢智源大会提供这个平台，BioAgent致力于推动AI辅助科学研究的新范式。谢谢！</div>
+    </div>
+    <div class="nav">
+        <button onclick="startAutoPlay()">▶ 自动播放（带语音）</button>
+    </div>
+
+    <script>
+        let currentSlide = 1, seconds = 0;
+        const speeches = [
+            "大家好！我是来自Team BioAgent的冯亦根。今天我向大家展示我们的参赛作品BioAgent，一个用于生物信息学研究的自主AI智能体系统。",
+            "在生物信息学研究中，研究人员需要花费大量时间进行文献检索、数据分析和论文撰写。我们的BioAgent系统通过AI技术，将整个研究流程从数周缩短到数小时。",
+            "BioAgent包含四个核心模块：文献检索Agent自动搜索PubMed、bioRxiv和arXiv数据库；数据分析Agent执行差异表达分析、通路富集和网络分析；论文撰写Agent自动生成学术论文；实验设计Agent创建验证方案。",
+            "让我们看一个实际案例。输入研究主题BRCA1突变与乳腺癌，BioAgent自动检索57篇相关文献，识别23个显著差异表达基因，发现5条关键信号通路，并生成完整的学术论文。",
+            "BioAgent的创新在于将AI智能体技术完整应用于科研流程，实现了真正的自动化研究。系统开源、可复现，显著降低了生物信息学研究的门槛。",
+            "我们的团队由冯亦根、徐浙君和冯思涵组成。感谢智源大会提供这个平台，BioAgent致力于推动AI辅助科学研究的新范式。谢谢！"
+        ];
+        const durations = [20, 30, 30, 30, 30, 20];
+
+        function showSlide(n) {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            document.getElementById('s' + n).classList.add('active');
+        }
+
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                const voices = window.speechSynthesis.getVoices();
+                const chineseVoice = voices.find(v => v.lang.startsWith('zh'));
+                if (chineseVoice) utterance.voice = chineseVoice;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function startAutoPlay() {
+            seconds = 0;
+            currentSlide = 1;
+            showSlide(1);
+            window.speechSynthesis.cancel();
+            
+            // Preload voices
+            window.speechSynthesis.getVoices();
+            setTimeout(() => {
+                speak(speeches[0]);
+            }, 500);
+
+            const timerEl = document.getElementById('timer');
+            const timerInterval = setInterval(() => {
+                seconds++;
+                timerEl.textContent = Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2, '0');
+            }, 1000);
+
+            let slideIndex = 0;
+            function nextSlide() {
+                slideIndex++;
+                if (slideIndex < 6) {
+                    currentSlide = slideIndex + 1;
+                    showSlide(currentSlide);
+                    speak(speeches[slideIndex]);
+                    setTimeout(nextSlide, durations[slideIndex] * 1000);
+                } else {
+                    clearInterval(timerInterval);
+                }
+            }
+            setTimeout(nextSlide, durations[0] * 1000);
+        }
+    </script>
+</body>
+</html>

@@ -18,11 +18,82 @@ class LiteratureAgent:
     Supports PubMed, bioRxiv, and arXiv APIs.
     """
     
-    def __init__(self, config: Config):
-        self.config = config
+    def __init__(
+        self,
+        config: Optional[Config] = None,
+        databases: Optional[List[str]] = None,
+        max_results: int = 50,
+        api_key: Optional[str] = None,
+        min_relevance: float = 0.0
+    ):
+        self.config = config or Config()
+        self.databases = databases or ['pubmed', 'biorxiv']
+        self.max_results = max_results
+        self.api_key = api_key or ""
+        self.min_relevance = min_relevance
+        
         self.pubmed_base_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
         self.biorxiv_base_url = "https://api.biorxiv.org"
         self.arxiv_base_url = "http://export.arxiv.org/api/query"
+    
+    def search(self, topic: str) -> List[Dict]:
+        """
+        Search for papers by topic (main interface for tests)
+        
+        Args:
+            topic: Search query string
+            
+        Returns:
+            List of paper dictionaries with relevance scores
+        """
+        results = self.search_and_review(
+            query=topic,
+            databases=self.databases,
+            max_results=self.max_results
+        )
+        
+        papers = []
+        for db, db_results in results.get('results', {}).items():
+            for paper in db_results:
+                paper['relevance_score'] = self._calculate_relevance(paper, topic)
+                papers.append(paper)
+        
+        return papers
+    
+    def _calculate_relevance(self, paper: Dict, topic: str) -> float:
+        """Calculate relevance score for a paper"""
+        score = 0.5
+        
+        topic_words = set(topic.lower().split())
+        
+        if paper.get('title'):
+            title_words = set(paper['title'].lower().split())
+            common = topic_words & title_words
+            score += len(common) * 0.1
+        
+        if paper.get('abstract'):
+            abstract_words = set(paper['abstract'].lower().split())
+            common = topic_words & abstract_words
+            score += len(common) * 0.05
+        
+        return min(score, 1.0)
+    
+    def filter_by_relevance(self, papers: List[Dict]) -> List[Dict]:
+        """Filter papers by minimum relevance score"""
+        return [p for p in papers if p.get('relevance_score', 0) >= self.min_relevance]
+    
+    def limit_results(self, papers: List[Dict]) -> List[Dict]:
+        """Limit number of results to max_results"""
+        return papers[:self.max_results]
+    
+    def sort_by_relevance(self, papers: List[Dict]) -> List[Dict]:
+        """Sort papers by relevance score (descending)"""
+        return sorted(papers, key=lambda x: x.get('relevance_score', 0), reverse=True)
+    
+    def extract_keywords(self, text: str) -> List[str]:
+        """Extract keywords from text"""
+        from ..utils.text import extract_keywords as utils_extract_keywords
+        return utils_extract_keywords(text, top_n=10)
     
     def search_and_review(
         self,
@@ -66,17 +137,16 @@ class LiteratureAgent:
         """Search PubMed database"""
         logger.info(f"Searching PubMed for: {query}")
         
-        # Step 1: Get IDs
-        search_url = f"{self.pubmed_base_url}/esearch.fcgi"
-        search_params = {
-            "db": "pubmed",
-            "term": query,
-            "retmax": max_results,
-            "retmode": "json",
-            "sort": "relevance"
-        }
-        
         try:
+            search_url = f"{self.pubmed_base_url}/esearch.fcgi"
+            search_params = {
+                "db": "pubmed",
+                "term": query,
+                "retmax": max_results,
+                "retmode": "json",
+                "sort": "relevance"
+            }
+            
             response = requests.get(search_url, params=search_params, timeout=30)
             response.raise_for_status()
             data = response.json()
@@ -86,7 +156,6 @@ class LiteratureAgent:
                 logger.info("No results found in PubMed")
                 return []
             
-            # Step 2: Fetch details
             return self.fetch_pubmed_details(ids[:min(10, len(ids))])
             
         except Exception as e:

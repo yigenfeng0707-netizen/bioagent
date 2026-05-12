@@ -15,8 +15,15 @@ class ExperimentDesignAgent:
     Agent for experimental design and validation planning.
     """
     
-    def __init__(self, config: Config):
-        self.config = config
+    def __init__(
+        self,
+        config: Optional[Config] = None,
+        budget: float = 10000.0,
+        timeline_weeks: int = 14
+    ):
+        self.config = config or Config()
+        self.budget = budget
+        self.timeline_weeks = timeline_weeks
     
     def design_experiment(
         self,
@@ -44,6 +51,10 @@ class ExperimentDesignAgent:
             "methods": self.design_methods(topic, analysis_results),
             "timeline": self.create_timeline(),
             "resources": self.list_resources(),
+            "sample_size": self.calculate_sample_size(analysis_results),
+            "budget_estimate": self.estimate_budget(),
+            "ethics_considerations": self.include_ethics_review(),
+            "reproducibility": self.ensure_reproducibility(),
             "expected_outcomes": self.define_expected_outcomes(topic),
             "summary": f"Comprehensive experimental validation plan for {topic}"
         }
@@ -66,34 +77,44 @@ class ExperimentDesignAgent:
     
     def design_methods(self, topic: str, analysis_results: Dict) -> List[Dict]:
         """Design experimental methods"""
+        top_genes = []
+        if 'top_genes' in analysis_results:
+            top_genes = [g.get('gene', g.get('gene_id', '')) for g in analysis_results['top_genes'][:5]]
+        elif 'top_upregulated' in analysis_results:
+            top_genes = [g.get('gene', g.get('gene_id', '')) for g in analysis_results['top_upregulated'][:5]]
+        
         methods = [
             {
                 "name": "qRT-PCR Validation",
                 "description": "Quantitative real-time PCR to validate gene expression changes",
-                "target_genes": analysis_results.get('top_genes', [])[:5],
+                "target_genes": top_genes if top_genes else ["TP53", "BRCA1", "EGFR"],
                 "duration": "2-3 weeks",
-                "difficulty": "Medium"
+                "difficulty": "Medium",
+                "cost_estimate": "$1,000-2,000"
             },
             {
                 "name": "Western Blot Analysis",
                 "description": "Protein-level validation of key targets",
                 "target_proteins": ["TP53", "BRCA1", "EGFR", "AKT1"],
                 "duration": "2-4 weeks",
-                "difficulty": "Medium"
+                "difficulty": "Medium",
+                "cost_estimate": "$1,500-3,000"
             },
             {
                 "name": "Functional Assays",
                 "description": "Cell viability, apoptosis, and proliferation assays",
                 "assays": ["MTT", "Annexin V", "BrdU", "Wound healing"],
                 "duration": "4-6 weeks",
-                "difficulty": "High"
+                "difficulty": "High",
+                "cost_estimate": "$2,000-4,000"
             },
             {
                 "name": "CRISPR-Cas9 Knockout",
                 "description": "Gene knockout to validate functional importance",
-                "target_genes": analysis_results.get('top_genes', [])[:3],
+                "target_genes": top_genes[:3] if len(top_genes) >= 3 else ["TP53", "BRCA1", "EGFR"],
                 "duration": "6-8 weeks",
-                "difficulty": "High"
+                "difficulty": "High",
+                "cost_estimate": "$3,000-5,000"
             }
         ]
         return methods
@@ -114,7 +135,59 @@ class ExperimentDesignAgent:
             "equipment": ["qPCR machine", "Western blot apparatus", "Cell culture hood", "Microscope", "Flow cytometer"],
             "reagents": ["RNA extraction kit", "Reverse transcriptase", "SYBR Green", "Antibodies", "CRISPR plasmids"],
             "cell_lines": ["HEK293T", "HeLa", "MCF-7", "A549"],
-            "estimated_cost": "$5,000-10,000"
+            "estimated_cost": f"${self.budget:,}"
+        }
+    
+    def calculate_sample_size(self, analysis_results: Dict) -> Dict:
+        """Calculate required sample size for experiments"""
+        n_significant = analysis_results.get('significant_genes', 10)
+        
+        return {
+            "biological_replicates": max(3, min(6, n_significant // 3)),
+            "technical_replicates": 3,
+            "power_analysis": "80% power, alpha=0.05",
+            "effect_size_assumption": "medium (Cohen's d = 0.5)",
+            "justification": f"Based on {n_significant} significant targets identified"
+        }
+    
+    def estimate_budget(self) -> Dict:
+        """Estimate total budget breakdown"""
+        return {
+            "total_budget": f"${self.budget:,}",
+            "personnel": int(self.budget * 0.3),
+            "equipment": int(self.budget * 0.25),
+            "reagents_supplies": int(self.budget * 0.30),
+            "sequencing_services": int(self.budget * 0.10),
+            "contingency": int(self.budget * 0.05)
+        }
+    
+    def include_ethics_review(self) -> Dict:
+        """Include ethics and compliance considerations"""
+        return {
+            "irb_approval_required": True,
+            "biosafety_level": "BSL-2",
+            "ethical_considerations": [
+                "Human cell lines: Proper consent and authentication required",
+                "Animal studies: IACUC approval needed (if applicable)",
+                "Data privacy: Ensure GDPR/HIPAA compliance for patient data",
+                "Reproducibility: Follow ARRIVE guidelines for reporting"
+            ],
+            "compliance_checklist": [
+                "Institutional Review Board (IRB) approval",
+                "Biosafety committee clearance",
+                "Data management plan",
+                "Conflict of interest disclosure"
+            ]
+        }
+    
+    def ensure_reproducibility(self) -> Dict:
+        """Ensure experimental reproducibility"""
+        return {
+            "protocols_publicly_available": True,
+            "data_sharing_plan": "Deposit raw data in GEO/SRA repositories",
+            "code_availability": "GitHub repository with version control",
+            "documentation_standards": "Follow STAR Methods guidelines",
+            "reagents_authentication": "Use validated cell lines and antibodies"
         }
     
     def define_expected_outcomes(self, topic: str) -> List[str]:

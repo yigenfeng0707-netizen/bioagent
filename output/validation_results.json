@@ -1,0 +1,35 @@
+{
+  "total_score": 88,
+  "max_score": 100,
+  "grade": "A (Excellent)",
+  "details": {
+    "technical_report": {
+      "status": "EXISTS",
+      "details": {
+        "size_mb": 0.29,
+        "page_count": 8,
+        "format": "PDF OK",
+        "page_requirement": "PASS"
+      }
+    },
+    "poster": {
+      "status": "EXISTS",
+      "details": {
+        "size_mb": 0.54
+      }
+    },
+    "demo_video": {
+      "status": "EXISTS",
+      "details": {
+        "Final_size_mb": 1.22,
+        "Final_file": "BioAgent-Demo-Final.mp4",
+        "Backup_size_mb": 2.3,
+        "Backup_file": "BioAgent-Demo.mp4"
+      }
+    },
+    "code_repo": {
+      "status": "EXISTS",
+      "details": {}
+    }
+  }
+}

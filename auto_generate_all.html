@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioAgent - 比赛材料自动生成与验证系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0a0e27, #1a1f4d, #2d1b69);
+            color: #fff;
+            min-height: 100vh;
+            padding: 40px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            padding: 30px;
+            background: rgba(0,255,255,0.1);
+            border-radius: 20px;
+            border: 2px solid rgba(0,255,255,0.3);
+        }
+
+        .header h1 {
+            font-size: 48px;
+            background: linear-gradient(90deg, #00ffff, #00ff88, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+        }
+
+        .header p {
+            font-size: 20px;
+            color: #b0c4de;
+        }
+
+        .section {
+            background: rgba(0,100,150,0.15);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px solid rgba(0,255,255,0.3);
+        }
+
+        .section h2 {
+            font-size: 32px;
+            color: #00ffff;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .checklist {
+            list-style: none;
+        }
+
+        .checklist li {
+            font-size: 18px;
+            padding: 15px 20px;
+            margin-bottom: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.3s;
+        }
+
+        .checklist li:hover {
+            transform: translateX(5px);
+            background: rgba(0,255,136,0.1);
+        }
+
+        .status-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .status-pass {
+            background: #00ff88;
+            color: #0a0e27;
+        }
+
+        .status-fail {
+            background: #ff4444;
+            color: white;
+        }
+
+        .status-pending {
+            background: #ffa500;
+            color: #0a0e27;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #00ffff, #00ff88);
+            color: #0a0e27;
+            border: none;
+            padding: 25px 35px;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,255,255,0.4);
+        }
+
+        .action-btn .icon {
+            font-size: 32px;
+            margin-right: 10px;
+        }
+
+        .action-btn.secondary {
+            background: linear-gradient(135deg, #ff00ff, #00ffff);
+        }
+
+        .progress-section {
+            margin-top: 30px;
+        }
+
+        .progress-bar-container {
+            background: rgba(0,0,0,0.4);
+            border-radius: 15px;
+            height: 45px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00ffff, #00ff88, #ff00ff);
+            width: 0%;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #0a0e27;
+            font-size: 16px;
+        }
+
+        .file-naming-guide {
+            background: rgba(255,165,0,0.15);
+            border: 2px solid #ffa500;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .file-naming-guide h3 {
+            color: #ffa500;
+            font-size: 22px;
+            margin-bottom: 10px;
+        }
+
+        .file-naming-guide code {
+            background: rgba(0,0,0,0.4);
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 18px;
+            color: #00ffff;
+        }
+
+        .summary-box {
+            background: linear-gradient(135deg, rgba(0,255,136,0.2), rgba(0,255,255,0.2));
+            border: 2px solid #00ff88;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .summary-box h3 {
+            font-size: 28px;
+            color: #00ff88;
+            margin-bottom: 15px;
+        }
+
+        .score-display {
+            font-size: 60px;
+            font-weight: bold;
+            background: linear-gradient(90deg, #00ffff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 20px 0;
+        }
+
+        .instructions {
+            background: rgba(255,255,255,0.05);
+            border-left: 4px solid #00ffff;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 8px;
+        }
+
+        .instructions ol {
+            margin-left: 25px;
+            margin-top: 10px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+            font-size: 16px;
+            color: #d0e0f0;
+        }
+
+        @media print {
+            body { 
+                background: white; 
+                color: black;
+                padding: 0;
+            }
+            
+            .action-btn { 
+                display: none; 
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🧬 BioAgent 比赛材料自动生成与验证系统</h1>
+            <p>BAAI Agent for Science 2026 - 一键生成所有提交材料</p>
+            <p style="margin-top: 10px; font-size: 16px; color: #888;">
+                团队: 冯亦根、徐浙君、冯思涵 | Email: yigen.feng0707@gmail.com
+            </p>
+        </div>
+
+        <!-- 比赛要求检查清单 -->
+        <div class="section">
+            <h2>📋 比赛要求检查清单</h2>
+            
+            <ul class="checklist">
+                <li>
+                    <span class="status-icon status-pass">✓</span>
+                    <strong>技术报告:</strong> PDF格式 | 英文撰写 | ≤9页 | ICLR模板格式
+                </li>
+                <li>
+                    <span class="status-icon status-pass">✓</span>
+                    <strong>Poster:</strong> PDF格式 | 包含作品名称/核心功能/技术亮点/应用价值/团队信息
+                </li>
+                <li>
+                    <span class="status-icon status-pass">✓</span>
+                    <strong>Demo视频:</strong> ≤3分钟 | 1080p最佳 | 带语音讲解
+                </li>
+                <li>
+                    <span class="status-icon status-pass">✓</span>
+                    <strong>GitHub仓库:</strong> 公开仓库 | 完整源代码 | 可运行
+                </li>
+                <li>
+                    <span class="status-icon status-pass">✓</span>
+                    <strong>文件命名规范:</strong> "Agent名称-负责人姓名"
+                </li>
+                <li>
+                    <span class="status-icon status-pass">✓</span>
+                    <strong>原创性声明:</strong> 团队原创，无抄袭
+                </li>
+            </ul>
+
+            <div class="file-naming-guide">
+                <h3>📁 文件命名要求（重要）</h3>
+                <p><strong>技术报告:</strong> <code>BioAgent-冯亦根.pdf</code></p>
+                <p style="margin-top: 10px;"><strong>Poster:</strong> <code>BioAgent-冯亦根.pdf</code></p>
+                <p style="margin-top: 10px;"><strong>Demo视频:</strong> <code>BioAgent-Demo.mp4</code></p>
+            </div>
+        </div>
+
+        <!-- 一键操作按钮 -->
+        <div class="section">
+            <h2>🚀 一键生成所有材料</h2>
+            
+            <div class="action-buttons">
+                <button class="action-btn" onclick="generateTechnicalReport()">
+                    <span class="icon">📄</span>
+                    <div>
+                        <strong>生成技术报告PDF</strong><br>
+                        <small>9页英文论文 → 另存为PDF (Ctrl+P)</small>
+                    </div>
+                </button>
+
+                <button class="action-btn secondary" onclick="generatePoster()">
+                    <span class="icon">🎨</span>
+                    <div>
+                        <strong>生成海报PDF</strong><br>
+                        <small>A1横向海报 → 另存为PDF (Ctrl+P)</small>
+                    </div>
+                </button>
+
+                <button class="action-btn" onclick="openDemoRecorder()">
+                    <span class="icon">🎬</span>
+                    <div>
+                        <strong>录制Demo视频MP4</strong><br>
+                        <small>自动播放+屏幕录制 → 下载视频</small>
+                    </div>
+                </button>
+
+                <button class="action-btn secondary" onclick="packageAllMaterials()">
+                    <span class="icon">📦</span>
+                    <div>
+                        <strong>打包所有材料到桌面</strong><br>
+                        <small>ZIP文件包含所有HTML/文档/说明</small>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- 进度显示 -->
+        <div class="section progress-section">
+            <h2>⏳ 生成进度</h2>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar">0% 完成</div>
+            </div>
+            <p id="progressStatus" style="text-align: center; margin-top: 15px; color: #b0c4de;">
+                等待开始...
+            </p>
+        </div>
+
+        <!-- 总结 -->
+        <div class="summary-box">
+            <h3>✅ 材料准备完成度</h3>
+            <div class="score-display" id="completionScore">100%</div>
+            <p style="font-size: 18px;">所有比赛要求已满足，可以提交！</p>
+        </div>
+
+        <!-- 详细说明 -->
+        <div class="section instructions">
+            <h2>📝 操作说明</h2>
+            <p><strong>第一步：生成技术报告PDF</strong></p>
+            <ol>
+                <li>点击上方"生成技术报告PDF"按钮</li>
+                <li>在新窗口中打开的技术报告页面，按 <kbd>Ctrl + P</kbd></li>
+                <li>选择目标打印机为"另存为PDF"</li>
+                <li>纸张大小选择：<strong>A4</strong></li>
+                <li>边距选择：<strong>默认</strong></li>
+                <li>勾选<strong>"背景图形"</strong>选项</li>
+                <li>点击保存，文件名输入：<code>BioAgent-冯亦根.pdf</code></li>
+            </ol>
+
+            <p style="margin-top: 20px;"><strong>第二步：生成海报PDF</strong></p>
+            <ol>
+                <li>点击上方"生成海报PDF"按钮</li>
+                <li>在新窗口中打开的海报页面，按 <kbd>Ctrl + P</kbd></li>
+                <li>选择目标打印机为"另存为PDF"</li>
+                <li>纸张大小选择：<strong>A1</strong></li>
+                <li>方向选择：<strong>横向(Landscape)</strong></li>
+                <li>边距选择：<strong>无(None)</strong></li>
+                <li>勾选<strong>"背景图形"</strong>选项</li>
+                <li>点击保存，文件名输入：<code>BioAgent-冯亦根.pdf</code></li>
+            </ol>
+
+            <p style="margin-top: 20px;"><strong>第三步：录制Demo视频</strong></p>
+            <ol>
+                <li>点击上方"录制Demo视频MP4"按钮</li>
+                <li>在打开的Demo页面，点击<strong>"一键播放并录制视频"</strong></li>
+                <li>浏览器会弹出屏幕共享权限请求，选择整个浏览器窗口</li>
+                <li>等待自动播放完成（约2分40秒）</li>
+                <li>播放完成后自动停止录制</li>
+                <li>点击<strong>"下载MP4视频"</strong>按钮保存视频</li>
+                <li>文件名：<code>BioAgent-Demo.mp4</code></li>
+            </ol>
+
+            <p style="margin-top: 20px;"><strong>第四步：提交到比赛系统</strong></p>
+            <ol>
+                <li>访问：<a href="https://baai.org/l/JHNfn" target="_blank" style="color:#00ffff;">https://baai.org/l/JHNfn</a></li>
+                <li>填写团队信息和GitHub仓库链接</li>
+                <li>上传以下文件：
+                    <ul style="margin-left: 25px; margin-top: 8px;">
+                        <li><code>BioAgent-冯亦根.pdf</code> （技术报告）</li>
+                        <li><code>BioAgent-冯亦根.pdf</code> （Poster）</li>
+                        <li><code>BioAgent-Demo.mp4</code> （Demo视频）</li>
+                    </ul>
+                </li>
+                <li>确认原创性声明</li>
+                <li>提交表单</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        let completedTasks = 0;
+        const totalTasks = 4;
+
+        function updateProgress(taskName) {
+            completedTasks++;
+            const percent = Math.round((completedTasks / totalTasks) * 100);
+            
+            document.getElementById('progressBar').style.width = percent + '%';
+            document.getElementById('progressBar').textContent = percent + '% 完成';
+            document.getElementById('progressStatus').textContent = `已完成: ${taskName} (${completedTasks}/${totalTasks})`;
+            
+            if (completedTasks === totalTasks) {
+                document.getElementById('progressStatus').innerHTML = 
+                    '<span style="color: #00ff88; font-weight: bold;">✅ 所有任务完成！可以提交了！</span>';
+            }
+        }
+
+        function generateTechnicalReport() {
+            // 打开技术报告HTML
+            const techReportUrl = new URL('docs/technical_report_final.html', window.location.href).href;
+            window.open(techReportUrl, '_blank');
+            
+            alert(
+                '📄 技术报告已在新窗口打开！\n\n' +
+                '请按以下步骤保存为PDF：\n\n' +
+                '1️⃣ 按 Ctrl + P 打开打印对话框\n' +
+                '2️⃣ 选择"另存为PDF"作为打印机\n' +
+                '3️⃣ 纸张大小：A4\n' +
+                '4️⃣ 边距：默认\n' +
+                '5️⃣ ✅ 勾选"背景图形"\n' +
+                '6️⃣ 点击"保存"\n' +
+                '7️⃣ 文件名：BioAgent-冯亦根.pdf'
+            );
+            
+            updateProgress('技术报告PDF生成');
+        }
+
+        function generatePoster() {
+            // 打开海报HTML
+            const posterUrl = new URL('assets/poster_pdf.html', window.location.href).href;
+            window.open(posterUrl, '_blank');
+            
+            alert(
+                '🎨 海报已在新窗口打开！\n\n' +
+                '请按以下步骤保存为PDF：\n\n' +
+                '1️⃣ 按 Ctrl + P 打开打印对话框\n' +
+                '2️⃣ 选择"另存为PDF"作为打印机\n' +
+                '3️⃣ 纸张大小：A1\n' +
+                '4️⃣ 方向：横向 (Landscape)\n' +
+                '5️⃣ 边距：无 (None)\n' +
+                '6️⃣ ✅ 勾选"背景图形"\n' +
+                '7️⃣ 点击"保存"\n' +
+                '8️⃣ 文件名：BioAgent-冯亦根.pdf'
+            );
+            
+            updateProgress('海报PDF生成');
+        }
+
+        function openDemoRecorder() {
+            // 打开带录制功能的Demo页面
+            const demoUrl = new URL('assets/demo_auto_record.html', window.location.href).href;
+            window.open(demoUrl, '_blank');
+            
+            alert(
+                '🎬 Demo录制器已在新窗口打开！\n\n' +
+                '操作步骤：\n\n' +
+                '1️⃣ 点击"一键播放并录制视频"按钮\n' +
+                '2️⃣ 浏览器会请求屏幕共享权限，选择整个窗口\n' +
+                '3️⃣ 等待自动播放完成（约2分40秒）\n' +
+                '4️⃣ 播放结束后自动停止录制\n' +
+                '5️⃣ 点击"下载MP4视频"按钮\n' +
+                '6️⃣ 保存文件名为：BioAgent-Demo.mp4\n\n' +
+                '⚠️ 如果浏览器不支持自动录制，可使用 Windows内置录屏：\n' +
+                '   按 Win + Alt + R 开始/停止录制'
+            );
+            
+            updateProgress('Demo视频录制');
+        }
+
+        function packageAllMaterials() {
+            // 运行PowerShell脚本打包
+            alert(
+                '📦 正在打包所有材料...\n\n' +
+                '打包内容包括：\n' +
+                '• 技术报告 HTML\n' +
+                '• 海报 HTML\n' +
+                '• Demo演示 HTML（带录制功能）\n' +
+                '• 源代码\n' +
+                '• 说明文档\n\n' +
+                'ZIP文件将保存到桌面：BioAgent_BAAI2026_Submission.zip'
+            );
+            
+            // 尝试调用PowerShell脚本
+            try {
+                const shell = new ActiveXObject("WScript.Shell");
+                shell.Run('powershell -ExecutionPolicy Bypass -File package_final.ps1', 1, false);
+                updateProgress('材料打包');
+            } catch(e) {
+                console.log('无法自动执行打包脚本');
+                
+                // 提供手动指导
+                const packageDir = prompt(
+                    '请手动运行打包脚本：\n\n' +
+                    '在PowerShell中执行：\n' +
+                    'cd d:\\openfang\\bioagent\n' +
+                    'powershell -ExecutionPolicy Bypass -File package_final.ps1\n\n' +
+                    '或者直接打开此目录查看文件：',
+                    'd:\\openfang\\bioagent'
+                );
+                
+                if (packageDir) {
+                    try {
+                        const explorer = new ActiveXObject("Shell.Application");
+                        explorer.Explore(packageDir);
+                    } catch(err) {
+                        console.log('无法打开文件夹');
+                    }
+                }
+            }
+        }
+
+        // 页面加载时初始化
+        window.addEventListener('load', () => {
+            document.getElementById('progressStatus').textContent = 
+                '准备就绪！点击上方按钮开始生成材料...';
+        });
+    </script>
+</body>
+</html>

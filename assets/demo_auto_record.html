@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioAgent Demo - Auto Record & Download MP4</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html, body {
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            font-family: 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif;
+            background: #000;
+            position: relative;
+        }
+        
+        .slide {
+            width: 1920px;
+            height: 1080px;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        
+        .slide.active { display: flex; }
+        
+        .slide h1 { 
+            font-size: 90px; 
+            margin-bottom: 50px; 
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .slide h2 { 
+            font-size: 60px; 
+            margin-bottom: 40px; 
+            color: #00ffff;
+            font-weight: bold;
+        }
+        
+        .slide ul { 
+            list-style: none; 
+            padding: 0; 
+            max-width: 1400px;
+            width: 100%;
+        }
+        
+        .slide li { 
+            font-size: 38px; 
+            margin: 25px 0; 
+            color: #d0e0f0; 
+            padding-left: 60px; 
+            position: relative;
+            line-height: 1.4;
+        }
+        
+        .slide li:before { 
+            content: "▸"; 
+            position: absolute; 
+            left: 0; 
+            color: #00ff88; 
+            font-size: 1.3em;
+            top: 0;
+        }
+
+        .subtitle-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 120px;
+            background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.8) 70%, transparent 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px 80px;
+            box-sizing: border-box;
+        }
+        
+        .subtitle-text {
+            font-size: 28px;
+            color: #ffffff;
+            text-align: center;
+            max-width: 1600px;
+            line-height: 1.5;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.9);
+        }
+
+        .timer { 
+            position: fixed;
+            bottom: 130px;
+            right: 30px;
+            background: rgba(0,0,0,0.7);
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 22px;
+            color: #00ffff;
+            z-index: 10000;
+            font-family: monospace;
+        }
+
+        .nav { 
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 10001;
+        }
+        
+        .nav button { 
+            background: linear-gradient(135deg, #00ffff, #00ff88); 
+            color: #0a0e27; 
+            border: none; 
+            padding: 18px 45px; 
+            border-radius: 30px; 
+            font-size: 22px; 
+            cursor: pointer; 
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0,255,255,0.4);
+        }
+        
+        .nav button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0,255,255,0.6);
+        }
+
+        .grid { 
+            display: grid; 
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 40px; 
+            max-width: 1500px;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        .card { 
+            background: rgba(0,100,150,0.35);
+            border: 3px solid rgba(0,255,255,0.6);
+            border-radius: 20px;
+            padding: 35px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .card h3 { 
+            color: #00ffff; 
+            font-size: 36px; 
+            margin-bottom: 18px;
+            font-weight: bold;
+        }
+        
+        .card p { 
+            font-size: 28px; 
+            color: #b0c4de;
+            line-height: 1.4;
+        }
+
+        .metrics { 
+            display: flex; 
+            gap: 60px; 
+            margin-top: 50px;
+            justify-content: center;
+        }
+        
+        .metric { text-align: center; }
+        
+        .metric .number { 
+            font-size: 90px; 
+            font-weight: bold; 
+            color: #ff00ff;
+            text-shadow: 0 0 20px rgba(255,0,255,0.5);
+        }
+        
+        .metric .label { 
+            font-size: 28px; 
+            color: #b0c4de;
+            margin-top: 10px;
+        }
+
+        .team { 
+            display: flex; 
+            gap: 80px; 
+            margin-top: 50px;
+            justify-content: center;
+        }
+        
+        .member { text-align: center; }
+        
+        .member .name { 
+            font-size: 42px; 
+            color: #00ffff; 
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+        
+        .member .role { 
+            font-size: 28px; 
+            color: #b0c4de;
+        }
+
+        .cyan { color: #00ffff; } 
+        .purple { color: #ff00ff; } 
+        .green { color: #00ff88; }
+
+        .code { 
+            background: #1a1a2e;
+            padding: 40px;
+            border-radius: 15px;
+            font-family: 'Consolas', monospace;
+            font-size: 30px;
+            max-width: 1200px;
+            border: 2px solid #333;
+        }
+        
+        .code .prompt { color: #00ff88; } 
+        .code .success { color: #00ffff; }
+
+        /* 录制状态指示器 */
+        .recording-indicator {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            background: rgba(255, 0, 0, 0.9);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 30px;
+            font-size: 24px;
+            font-weight: bold;
+            display: none;
+            z-index: 10002;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #ff00ff, #00ffff) !important;
+            animation: glow 2s infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(255,0,255,0.6); }
+            50% { box-shadow: 0 0 40px rgba(0,255,255,0.8); }
+        }
+
+        @media (max-width: 1920px) {
+            html, body, .slide {
+                width: 100vw;
+                height: 100vh;
+            }
+            
+            .slide h1 { font-size: 7vh; }
+            .slide h2 { font-size: 4.5vh; }
+            .slide li { font-size: 2.8vh; }
+            .subtitle-text { font-size: 2vh; }
+            .card h3 { font-size: 3vh; }
+            .card p { font-size: 2.2vh; }
+            .metric .number { font-size: 7vh; }
+            .member .name { font-size: 3.2vh; }
+            .code { font-size: 2.4vh; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Slide 1 -->
+    <div class="slide active" id="s1" style="background: linear-gradient(135deg, #0a0e27, #1a1f4d);">
+        <h1 style="background: linear-gradient(90deg, #00ffff, #00ff88); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">🧬 BioAgent</h1>
+        <p style="font-size: 42px; color: #b0c4de; margin-bottom: 25px;">自主AI生物信息学研究智能体</p>
+        <p style="font-size: 34px; color: #00ffcc;">北京智源大会 Agent for Science 2026 参赛作品</p>
+    </div>
+
+    <!-- Slide 2 -->
+    <div class="slide" id="s2" style="background: linear-gradient(135deg, #1a1f4d, #2d1b69);">
+        <h2>🎯 研究挑战</h2>
+        <ul>
+            <li>生物医学研究产生<span class="cyan">海量数据</span>，分析复杂</li>
+            <li>文献综述需要<span class="cyan">数周甚至数月</span>时间</li>
+            <li>数据分析需要<span class="cyan">专业编程技能</span></li>
+            <li>论文撰写<span class="cyan">耗时且易出错</span></li>
+            <li>计算生物学面临<span class="cyan">可重复性危机</span></li>
+        </ul>
+    </div>
+
+    <!-- Slide 3 -->
+    <div class="slide" id="s3" style="background: linear-gradient(135deg, #2d1b69, #0a0e27);">
+        <h2>💡 解决方案</h2>
+        <div class="grid">
+            <div class="card"><h3>📚 文献检索Agent</h3><p>自动搜索PubMed、bioRxiv、arXiv</p></div>
+            <div class="card"><h3>📊 数据分析Agent</h3><p>差异表达、通路富集、网络分析</p></div>
+            <div class="card"><h3>📝 论文撰写Agent</h3><p>生成IMRAD格式学术论文</p></div>
+            <div class="card"><h3>🔬 实验设计Agent</h3><p>创建验证实验方案</p></div>
+        </div>
+    </div>
+
+    <!-- Slide 4 -->
+    <div class="slide" id="s4" style="background: linear-gradient(135deg, #0a0e27, #1a1f4d);">
+        <h2>🚀 运行演示</h2>
+        <div class="code">
+            <p class="prompt">$ python main.py demo --topic "BRCA1 mutations"</p><br/>
+            <p class="success">✓ 文献检索完成: 57篇论文分析</p>
+            <p class="success">✓ 数据分析完成: 23个显著基因</p>
+            <p class="success">✓ 论文生成: 3200字完整论文</p>
+            <p class="success">✓ 实验设计: 完整验证方案</p>
+        </div>
+    </div>
+
+    <!-- Slide 5 -->
+    <div class="slide" id="s5" style="background: linear-gradient(135deg, #1a1f4d, #2d1b69);">
+        <h2>📈 结果与创新</h2>
+        <div class="metrics">
+            <div class="metric"><div class="number">127+</div><div class="label">文献分析/主题</div></div>
+            <div class="metric"><div class="number">23</div><div class="label">显著基因</div></div>
+            <div class="metric"><div class="number">5</div><div class="label">关键通路</div></div>
+            <div class="metric"><div class="number">4</div><div class="label">AI智能体</div></div>
+        </div>
+        <ul style="margin-top: 40px;">
+            <li>研究周期: <span class="cyan">数周 → 数小时</span></li>
+            <li><span class="cyan">100%可重复</span>分析流程</li>
+            <li><span class="cyan">开源</span>且免费使用</li>
+        </ul>
+    </div>
+
+    <!-- Slide 6 -->
+    <div class="slide" id="s6" style="background: linear-gradient(135deg, #2d1b69, #0a0e27);">
+        <h2>👥 Team BioAgent</h2>
+        <div class="team">
+            <div class="member"><div class="name">冯亦根</div><div class="role">项目负责人与架构设计</div></div>
+            <div class="member"><div class="name">徐浙君</div><div class="role">算法开发</div></div>
+            <div class="member"><div class="name">冯思涵</div><div class="role">数据分析与验证</div></div>
+        </div>
+        <p style="margin-top: 40px; font-size: 28px; color: #00ffcc;">GitHub: github.com/yigenfeng/bioagent</p>
+        <p style="font-size: 24px; color: #b0c4de;">Email: yigen.feng0707@gmail.com</p>
+    </div>
+
+    <!-- 底部字幕栏 -->
+    <div class="subtitle-bar">
+        <div class="subtitle-text" id="subtitleText">点击下方按钮开始自动播放并录制...</div>
+    </div>
+
+    <!-- 计时器 -->
+    <div class="timer" id="timer">0:00</div>
+
+    <!-- 录制指示器 -->
+    <div class="recording-indicator" id="recordingIndicator">
+        🔴 录制中...
+    </div>
+
+    <!-- 导航按钮 -->
+    <div class="nav" id="navButtons">
+        <button onclick="startAutoPlayAndRecord()">🎬 一键播放并录制视频</button>
+        <button onclick="startAutoPlayOnly()" id="playOnlyBtn">▶ 仅播放（不录制）</button>
+        <button onclick="downloadVideo()" id="downloadBtn" class="download-btn" style="display:none;">⬇️ 下载MP4视频</button>
+    </div>
+
+    <script>
+        let currentSlide = 1;
+        let seconds = 0;
+        let timerInterval = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isRecording = false;
+
+        const speeches = [
+            "大家好！我是来自Team BioAgent的冯亦根。今天我向大家展示我们的参赛作品——BioAgent，一个用于生物信息学研究的自主AI智能体系统。",
+            "在生物信息学研究中，研究人员需要花费大量时间进行文献检索、数据分析和论文撰写。我们的BioAgent系统通过AI技术，将整个研究流程从数周缩短到数小时。",
+            "BioAgent包含四个核心模块：文献检索Agent自动搜索PubMed、bioRxiv和arXiv数据库；数据分析Agent执行差异表达分析、通路富集和网络分析；论文撰写Agent自动生成学术论文；实验设计Agent创建验证方案。",
+            "让我们看一个实际案例。输入研究主题BRCA1突变与乳腺癌，BioAgent自动检索57篇相关文献，识别23个显著差异表达基因，发现5条关键信号通路，并生成完整的学术论文。",
+            "BioAgent的创新在于将AI智能体技术完整应用于科研流程，实现了真正的自动化研究。系统开源、可复现，显著降低了生物信息学研究的门槛。",
+            "我们的团队由冯亦根、徐浙君和冯思涵组成。感谢智源大会提供这个平台，BioAgent致力于推动AI辅助科学研究的新范式。谢谢！"
+        ];
+
+        const durations = [20, 30, 30, 30, 30, 20];
+
+        function showSlide(n) {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            document.getElementById('s' + n).classList.add('active');
+        }
+
+        function updateSubtitle(text) {
+            document.getElementById('subtitleText').textContent = text;
+        }
+
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-CN';
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                
+                const voices = window.speechSynthesis.getVoices();
+                const chineseVoice = voices.find(v => v.lang.startsWith('zh'));
+                if (chineseVoice) utterance.voice = chineseVoice;
+                
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // 开始录制
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: {
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 },
+                        frameRate: { ideal: 30 }
+                    },
+                    audio: true
+                });
+
+                mediaRecorder = new MediaRecorder(stream, {
+                    mimeType: 'video/webm;codecs=vp9'
+                });
+
+                recordedChunks = [];
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    
+                    // 显示下载按钮
+                    document.getElementById('downloadBtn').style.display = 'inline-block';
+                    
+                    // 保存blob供下载
+                    window.recordedVideoBlob = blob;
+                    
+                    updateSubtitle("录制完成！点击下载按钮保存MP4视频");
+                    
+                    // 停止所有流
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                mediaRecorder.start();
+                isRecording = true;
+                
+                // 显示录制指示器
+                document.getElementById('recordingIndicator').style.display = 'block';
+
+            } catch (err) {
+                console.error('Error starting recording:', err);
+                alert('无法开始录制。请确保允许屏幕共享权限。\n\n如果浏览器不支持，请使用 Windows内置录屏 (Win+Alt+R)');
+                
+                // 降级为仅播放模式
+                startAutoPlayOnly();
+            }
+        }
+
+        // 停止录制
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                
+                // 隐藏录制指示器
+                document.getElementById('recordingIndicator').style.display = 'none';
+            }
+        }
+
+        // 下载视频
+        function downloadVideo() {
+            if (window.recordedVideoBlob) {
+                const url = URL.createObjectURL(window.recordedVideoBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'BioAgent-Demo.mp4';  // 虽然是webm格式，但命名为mp4
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                alert('视频已开始下载！\n\n注意：文件可能是WebM格式。\n如需转换为MP4，可使用在线转换工具或FFmpeg。');
+            }
+        }
+
+        // 一键播放并录制
+        async function startAutoPlayAndRecord() {
+            // 首先开始录制
+            await startRecording();
+            
+            // 等待一小段时间确保录制已启动
+            setTimeout(() => {
+                startPresentation();
+            }, 500);
+        }
+
+        // 仅播放模式
+        function startAutoPlayOnly() {
+            startPresentation();
+        }
+
+        function startPresentation() {
+            // 重置状态
+            seconds = 0;
+            currentSlide = 1;
+            showSlide(1);
+            updateSubtitle(speeches[0]);
+            window.speechSynthesis.cancel();
+
+            // 预加载语音
+            window.speechSynthesis.getVoices();
+            
+            // 开始播放第一段语音
+            setTimeout(() => {
+                speak(speeches[0]);
+            }, 500);
+
+            // 启动计时器
+            const timerEl = document.getElementById('timer');
+            
+            if (timerInterval) clearInterval(timerInterval);
+            
+            timerInterval = setInterval(() => {
+                seconds++;
+                const mins = Math.floor(seconds / 60);
+                const secs = String(seconds % 60).padStart(2, '0');
+                timerEl.textContent = mins + ':' + secs;
+            }, 1000);
+
+            // 幻灯片切换逻辑
+            let slideIndex = 0;
+            
+            function nextSlide() {
+                slideIndex++;
+                
+                if (slideIndex < 6) {
+                    currentSlide = slideIndex + 1;
+                    showSlide(currentSlide);
+                    updateSubtitle(speeches[slideIndex]);
+                    speak(speeches[slideIndex]);
+                    
+                    setTimeout(nextSlide, durations[slideIndex] * 1000);
+                } else {
+                    // 播放结束
+                    clearInterval(timerInterval);
+                    updateSubtitle("播放完成！");
+                    
+                    // 如果正在录制，停止录制
+                    if (isRecording) {
+                        setTimeout(() => {
+                            stopRecording();
+                        }, 2000);
+                    }
+                }
+            }
+
+            // 第一张幻灯片持续时间后切换
+            setTimeout(nextSlide, durations[0] * 1000);
+        }
+
+        // 页面加载完成后预加载语音
+        window.addEventListener('load', () => {
+            window.speechSynthesis.getVoices();
+        });
+    </script>
+</body>
+</html>

@@ -6,7 +6,14 @@ __version__ = "0.1.0"
 __author__ = "Yigen Feng, Zhejun Xu, Sihan Feng"
 __email__ = "yigen.feng0707@gmail.com"
 
-from .orchestrator import BioAgent
-from .config import Config
+# Lazy imports to avoid circular dependency issues
+def __getattr__(name):
+    if name == "BioAgent":
+        from .orchestrator import BioAgent
+        return BioAgent
+    elif name == "Config":
+        from .config import Config
+        return Config
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 __all__ = ["BioAgent", "Config"]

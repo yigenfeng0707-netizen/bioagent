@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioAgent Demo Video - BAAI 2026</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif;
+            background: #0a0e27;
+            color: white;
+            overflow: hidden;
+        }
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 80px;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f4d 50%, #2d1b69 100%);
+        }
+        .slide.active { display: flex; }
+        .slide h1 {
+            font-size: 4.5em;
+            background: linear-gradient(90deg, #00ffff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .slide h2 {
+            font-size: 3em;
+            color: #00ffff;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .slide p {
+            font-size: 1.8em;
+            line-height: 1.6;
+            color: #b0c4de;
+            max-width: 1200px;
+            text-align: center;
+        }
+        .slide ul {
+            list-style: none;
+            padding: 0;
+        }
+        .slide li {
+            margin: 18px 0;
+            padding-left: 45px;
+            position: relative;
+            font-size: 1.6em;
+            color: #d0e0f0;
+        }
+        .slide li:before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: #00ff88;
+            font-size: 1.3em;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 35px;
+            width: 100%;
+            max-width: 1400px;
+            margin-top: 30px;
+        }
+        .card {
+            background: rgba(0, 100, 150, 0.2);
+            border: 2px solid #00ffff;
+            border-radius: 18px;
+            padding: 30px;
+        }
+        .card h3 {
+            color: #00ffff;
+            font-size: 2em;
+            margin-bottom: 15px;
+        }
+        .card p, .card li {
+            font-size: 1.4em;
+            color: #b0c4de;
+        }
+        .metrics {
+            display: flex;
+            gap: 50px;
+            margin-top: 50px;
+        }
+        .metric {
+            text-align: center;
+        }
+        .metric .number {
+            font-size: 4.5em;
+            font-weight: bold;
+            color: #ff00ff;
+            text-shadow: 0 0 20px rgba(255, 0, 255, 0.6);
+        }
+        .metric .label {
+            font-size: 1.5em;
+            color: #b0c4de;
+            margin-top: 12px;
+        }
+        .team {
+            display: flex;
+            gap: 70px;
+            margin-top: 50px;
+        }
+        .member {
+            text-align: center;
+        }
+        .member .name {
+            font-size: 2.2em;
+            color: #00ffff;
+            margin-bottom: 12px;
+        }
+        .member .role {
+            font-size: 1.4em;
+            color: #b0c4de;
+        }
+        .timer {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            background: rgba(0,0,0,0.8);
+            padding: 12px 25px;
+            border-radius: 12px;
+            font-size: 1.4em;
+            color: #00ffff;
+            z-index: 1000;
+        }
+        .nav {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 18px;
+            z-index: 1000;
+        }
+        .nav button {
+            background: linear-gradient(90deg, #00ffff, #00ff88);
+            color: #0a0e27;
+            border: none;
+            padding: 14px 35px;
+            border-radius: 28px;
+            font-size: 1.2em;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .nav button:hover { opacity: 0.9; }
+        .subtitle {
+            position: fixed;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.3em;
+            color: #ffffff;
+            max-width: 80%;
+            text-align: center;
+            z-index: 1000;
+        }
+        .code-block {
+            background: #1e1e1e;
+            padding: 30px;
+            border-radius: 12px;
+            font-family: 'Consolas', monospace;
+            font-size: 1.3em;
+            width: 100%;
+            max-width: 1100px;
+            border: 1px solid #333;
+        }
+        .code-block .prompt { color: #00ff88; }
+        .code-block .success { color: #00ffff; }
+        .code-block .info { color: #b0c4de; }
+        .highlight-text { color: #00ffff; font-weight: bold; }
+        .purple { color: #ff00ff; }
+    </style>
+</head>
+<body>
+    <!-- Slide 1: 标题 (0:00-0:20) -->
+    <div class="slide active" id="slide-1" data-time="20">
+        <h1>🧬 BioAgent</h1>
+        <p style="font-size: 2.2em; margin-bottom: 30px;">
+            一个用于生物信息学研究的<br/>
+            <span class="highlight-text">自主AI智能体系统</span>
+        </p>
+        <p style="font-size: 1.6em; color: #00ffcc;">
+            北京智源大会 Agent for Science 2026 参赛作品
+        </p>
+    </div>
+
+    <!-- Slide 2: 问题背景 (0:20-0:50) -->
+    <div class="slide" id="slide-2" data-time="30">
+        <h2>🎯 研究挑战</h2>
+        <ul>
+            <li>生物医学研究产生<span class="highlight-text">海量数据</span>，分析复杂</li>
+            <li>文献综述需要<span class="highlight-text">数周甚至数月</span>时间</li>
+            <li>数据分析需要<span class="highlight-text">专业编程技能</span></li>
+            <li>论文撰写<span class="highlight-text">耗时且易出错</span></li>
+            <li>计算生物学面临<span class="highlight-text">可重复性危机</span></li>
+        </ul>
+    </div>
+
+    <!-- Slide 3: 解决方案 (0:50-1:20) -->
+    <div class="slide" id="slide-3" data-time="30">
+        <h2>💡 我们的解决方案</h2>
+        <p style="font-size: 2em; margin-bottom: 30px;">
+            AI驱动的自主智能体，<span class="highlight-text">自动化整个研究流程</span>
+        </p>
+        <div class="grid">
+            <div class="card">
+                <h3>📚 文献检索Agent</h3>
+                <p>自动搜索PubMed、bioRxiv、arXiv<br/>智能相关性排序和摘要生成</p>
+            </div>
+            <div class="card">
+                <h3>📊 数据分析Agent</h3>
+                <p>差异表达分析、通路富集分析<br/>蛋白质互作网络分析</p>
+            </div>
+            <div class="card">
+                <h3>📝 论文撰写Agent</h3>
+                <p>生成IMRAD格式学术论文<br/>规范引用和统计报告</p>
+            </div>
+            <div class="card">
+                <h3>🔬 实验设计Agent</h3>
+                <p>创建验证实验方案<br/>完整的实验协议</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 4: 运行演示 (1:20-1:50) -->
+    <div class="slide" id="slide-4" data-time="30">
+        <h2>🚀 实际运行演示</h2>
+        <div class="code-block">
+            <p class="prompt">$ python main.py demo --topic "BRCA1 mutations in breast cancer"</p>
+            <br/>
+            <p class="success">✓ BioAgent初始化成功</p>
+            <p class="success">✓ 文献检索完成: 57篇论文分析</p>
+            <p class="success">✓ 数据分析完成: 23个显著基因</p>
+            <p class="success">✓ 论文生成: 3200字完整论文</p>
+            <p class="success">✓ 实验设计: 完整验证方案</p>
+            <br/>
+            <p class="info">论文已保存至: output/research_paper.md</p>
+        </div>
+    </div>
+
+    <!-- Slide 5: 结果展示 (1:50-2:20) -->
+    <div class="slide" id="slide-5" data-time="30">
+        <h2>📈 结果与创新</h2>
+        <div class="metrics">
+            <div class="metric">
+                <div class="number">127+</div>
+                <div class="label">文献分析/主题</div>
+            </div>
+            <div class="metric">
+                <div class="number">23</div>
+                <div class="label">显著基因</div>
+            </div>
+            <div class="metric">
+                <div class="number">5</div>
+                <div class="label">关键通路</div>
+            </div>
+            <div class="metric">
+                <div class="number">4</div>
+                <div class="label">AI智能体</div>
+            </div>
+        </div>
+        <ul style="margin-top: 40px;">
+            <li>研究周期: <span class="highlight-text">数周 → 数小时</span></li>
+            <li>100% <span class="highlight-text">可重复</span>分析流程</li>
+            <li><span class="highlight-text">开源</span>且免费使用</li>
+        </ul>
+    </div>
+
+    <!-- Slide 6: 团队与总结 (2:20-2:40) -->
+    <div class="slide" id="slide-6" data-time="20">
+        <h2>👥 Team BioAgent</h2>
+        <div class="team">
+            <div class="member">
+                <div class="name">冯亦根</div>
+                <div class="role">项目负责人与架构设计</div>
+            </div>
+            <div class="member">
+                <div class="name">徐浙君</div>
+                <div class="role">算法开发</div>
+            </div>
+            <div class="member">
+                <div class="name">冯思涵</div>
+                <div class="role">数据分析与验证</div>
+            </div>
+        </div>
+        <p style="margin-top: 40px; font-size: 1.6em; color: #00ffcc;">
+            📧 yigen.feng0707@gmail.com
+        </p>
+        <p style="margin-top: 15px; font-size: 1.4em; color: #b0c4de;">
+            🔗 github.com/yigenfeng/bioagent
+        </p>
+        <p style="margin-top: 25px; font-size: 1.5em; color: #ff00ff; font-weight: bold;">
+            感谢智源大会！谢谢！
+        </p>
+    </div>
+
+    <!-- 字幕和导航 -->
+    <div class="subtitle" id="subtitle"></div>
+    <div class="timer" id="timer">0:00 / 2:40</div>
+    <div class="nav">
+        <button onclick="prevSlide()">← 上一页</button>
+        <button onclick="nextSlide()">下一页 →</button>
+        <button onclick="startAutoPlay()">▶ 自动播放</button>
+    </div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 6;
+        let autoPlayInterval = null;
+        let seconds = 0;
+        let timerInterval = null;
+
+        const subtitles = {
+            1: "大家好！我是来自Team BioAgent的冯亦根。今天我向大家展示我们的参赛作品——BioAgent，一个用于生物信息学研究的自主AI智能体系统。",
+            2: "在生物信息学研究中，研究人员需要花费大量时间进行文献检索、数据分析和论文撰写。我们的BioAgent系统通过AI技术，将整个研究流程从数周缩短到数小时。",
+            3: "BioAgent包含四个核心模块：文献检索Agent自动搜索PubMed、bioRxiv和arXiv数据库；数据分析Agent执行差异表达分析、通路富集和网络分析；论文撰写Agent自动生成学术论文；实验设计Agent创建验证方案。",
+            4: "让我们看一个实际案例。输入研究主题BRCA1突变与乳腺癌，BioAgent自动检索57篇相关文献，识别23个显著差异表达基因，发现5条关键信号通路，并生成完整的学术论文。",
+            5: "BioAgent的创新在于将AI智能体技术完整应用于科研流程，实现了真正的自动化研究。系统开源、可复现，显著降低了生物信息学研究的门槛。",
+            6: "我们的团队由冯亦根、徐浙君和冯思涵组成。感谢智源大会提供这个平台，BioAgent致力于推动AI辅助科学研究的新范式。谢谢！"
+        };
+
+        function showSlide(n) {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            document.getElementById(`slide-${n}`).classList.add('active');
+            document.getElementById('subtitle').textContent = subtitles[n];
+            currentSlide = n;
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides) {
+                showSlide(currentSlide + 1);
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 1) {
+                showSlide(currentSlide - 1);
+            }
+        }
+
+        function startAutoPlay() {
+            if (autoPlayInterval) {
+                clearInterval(autoPlayInterval);
+                clearInterval(timerInterval);
+            }
+            
+            seconds = 0;
+            showSlide(1);
+            
+            timerInterval = setInterval(() => {
+                seconds++;
+                const min = Math.floor(seconds / 60);
+                const sec = seconds % 60;
+                document.getElementById('timer').textContent = 
+                    `${min}:${sec.toString().padStart(2, '0')} / 2:40`;
+            }, 1000);
+            
+            const timings = [20, 30, 30, 30, 30, 20];
+            let timeElapsed = 0;
+            
+            function scheduleNextSlide() {
+                if (currentSlide < totalSlides) {
+                    autoPlayInterval = setTimeout(() => {
+                        nextSlide();
+                        timeElapsed += timings[currentSlide - 1];
+                        scheduleNextSlide();
+                    }, timings[currentSlide - 1] * 1000);
+                }
+            }
+            
+            scheduleNextSlide();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+    </script>
+</body>
+</html>

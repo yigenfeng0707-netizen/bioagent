@@ -95,3 +95,18 @@ class Config:
         }
         with open(config_path, 'w') as f:
             yaml.dump(config_dict, f, default_flow_style=False)
+
+
+def ensure_directory(path: str) -> str:
+    """Ensure directory exists, create if necessary"""
+    from pathlib import Path
+    
+    p = Path(path)
+    p.mkdir(parents=True, exist_ok=True)
+    return str(p)
+
+
+def load_config(config_path: str) -> dict:
+    """Load configuration from YAML file"""
+    with open(config_path, 'r') as f:
+        return yaml.safe_load(f)
