@@ -494,6 +494,39 @@ async def get_membership(user=Depends(get_current_user)):
     }
 
 
+class UpdatePasswordRequest(BaseModel):
+    email: str
+    password: str
+
+
+@app.post("/api/user/update-password")
+async def update_password(req: UpdatePasswordRequest):
+    """更新用户密码（用于注册流程最后一步）"""
+    users = read_json(USERS_FILE)
+    user = next((u for u in users if u["email"] == req.email), None)
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="用户不存在")
+    
+    # 更新密码
+    user["password_hash"] = hash_password(req.password)
+    write_json(USERS_FILE, users)
+    
+    # 生成token并返回
+    token = create_jwt_token(req.email)
+    return {
+        "success": True,
+        "message": "密码设置成功",
+        "token": token,
+        "user": {
+            "email": user["email"],
+            "created_at": user["created_at"],
+            "avatar": user.get("avatar", ""),
+            "settings": user.get("settings", {})
+        }
+    }
+
+
 # ============================================================
 # 文献检索模块 - 完整实现
 # ============================================================
@@ -2498,6 +2531,8 @@ async function regNext() {
       errEl.classList.add('show');
     }
   } else if (regPhase === 3) {
+    // 步骤3：设置密码 - 实际上用户在步骤2已经创建成功
+    // 这里只需要更新密码即可
     const email = document.getElementById('regEmail').value.trim();
     const pwd = document.getElementById('regPassword').value;
     const pwd2 = document.getElementById('regPassword2').value;
@@ -2516,22 +2551,18 @@ async function regNext() {
     }
 
     try {
-      const res = await api('/api/register', {
+      // 调用更新密码API
+      const res = await api('/api/user/update-password', {
         method: 'POST',
         body: JSON.stringify({ email, password: pwd })
       });
-      showToast('注册成功！请查看验证码完成注册', 'success');
-      // 进入验证码步骤
-      regPhase = 2;
-      updateRegPhase();
-      document.getElementById('regCode').value = '';
-      // 显示新的验证码
-      if (res.code) {
-        currentCode = res.code;
-        document.getElementById('codeValue').textContent = res.code;
-        document.getElementById('codeDisplay').classList.add('show');
-        document.getElementById('codeValue2').textContent = res.code;
-      }
+      showToast('注册成功！正在登录...', 'success');
+      // 自动登录
+      token = res.token;
+      currentUser = res.user;
+      localStorage.setItem('bioagent_token', token);
+      loadDashboard();
+      showPage('pageDashboard');
     } catch (e) {
       errEl.textContent = e.message;
       errEl.classList.add('show');
