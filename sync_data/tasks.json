@@ -1,0 +1,29 @@
+{
+  "0765fd1d-999b-401a-af2b-802d04b0a620": {
+    "task_id": "0765fd1d-999b-401a-af2b-802d04b0a620",
+    "topic": "BRCA1??????????",
+    "status": "completed",
+    "progress": 100,
+    "current_step": "paper",
+    "source_device": "dfa2a5ac-70b3-440e-bf92-0a77c85ea544",
+    "target_devices": [],
+    "created_at": "2026-05-13T13:31:15.849494",
+    "updated_at": "2026-05-13T13:37:01.814718",
+    "results": {
+      "analysis": {
+        "significant_genes": 23
+      },
+      "literature": {
+        "total_papers": 57
+      },
+      "experiment": {
+        "title": "Validation Experiment Plan"
+      },
+      "paper": {
+        "title": "BRCA1 Mutations in Breast Cancer: A Comprehensive Analysis"
+      }
+    },
+    "error": null,
+    "pipeline_config": {}
+  }
+}

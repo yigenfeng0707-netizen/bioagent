@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BioAgent - 三端联动</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .card-title::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        
+        .input-group input,
+        .input-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: #fafafa;
+        }
+        
+        .input-group input:focus,
+        .input-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+        }
+        
+        .input-group textarea {
+            resize: none;
+            min-height: 80px;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+        
+        .task-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .task-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .task-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .task-topic {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .task-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #888;
+        }
+        
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-running {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-completed {
+            background: #cce5ff;
+            color: #004085;
+        }
+        
+        .status-failed {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+        
+        .device-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        .device-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .device-card.active {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+        
+        .device-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+        
+        .device-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .device-type {
+            font-size: 11px;
+            color: #888;
+            margin-top: 3px;
+        }
+        
+        .online-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #28a745;
+            margin: 5px auto 0;
+        }
+        
+        .online-dot.offline {
+            background: #dc3545;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+        }
+        
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+        
+        .empty-state p {
+            font-size: 14px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .tab.active {
+            background: white;
+            color: #667eea;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            width: 90%;
+            max-width: 400px;
+        }
+        
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .modal-body {
+            margin-bottom: 20px;
+        }
+        
+        .btn-close {
+            background: #f0f0f0;
+            color: #666;
+        }
+        
+        .btn-close:hover {
+            background: #e0e0e0;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 2000;
+        }
+        
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>BioAgent</h1>
+            <p>三端联动 · 智能研究助手</p>
+        </div>
+        
+        <div class="card">
+            <div class="input-group">
+                <label for="topic-input">研究主题</label>
+                <textarea id="topic-input" placeholder="输入你的研究主题，例如：BRCA1基因突变与乳腺癌的关系"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="createTask()">开始研究</button>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('tasks')">任务列表</div>
+            <div class="tab" onclick="switchTab('devices')">设备管理</div>
+        </div>
+        
+        <div id="tasks-section" class="card">
+            <div class="card-title">我的任务</div>
+            <div id="task-list" class="task-list">
+                <div class="empty-state">
+                    <div style="font-size: 48px; margin-bottom: 10px;">🔬</div>
+                    <p>暂无任务，开始创建一个吧！</p>
+                </div>
+            </div>
+        </div>
+        
+        <div id="devices-section" class="card" style="display: none;">
+            <div class="card-title">已配对设备</div>
+            <div id="device-grid" class="device-grid">
+                <div class="empty-state">
+                    <div style="font-size: 48px; margin-bottom: 10px;">📱</div>
+                    <p>暂无配对设备</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="task-detail-modal">
+        <div class="modal-content">
+            <div class="modal-title" id="modal-title">任务详情</div>
+            <div class="modal-body" id="modal-body"></div>
+            <button class="btn btn-close" onclick="closeModal()">关闭</button>
+        </div>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+    
+    <script>
+        let currentDeviceId = localStorage.getItem('bioagent_device_id');
+        let wsConnection = null;
+        
+        async function init() {
+            if (!currentDeviceId) {
+                const response = await fetch('/devices/register?device_name=Web%20Client&device_type=web');
+                const data = await response.json();
+                currentDeviceId = data.device_id;
+                localStorage.setItem('bioagent_device_id', currentDeviceId);
+            }
+            await loadTasks();
+            await loadDevices();
+            connectWebSocket();
+        }
+        
+        async function loadTasks() {
+            const response = await fetch(`/tasks?device_id=${currentDeviceId}`);
+            const tasks = await response.json();
+            renderTasks(tasks);
+        }
+        
+        async function loadDevices() {
+            const response = await fetch('/devices');
+            const devices = await response.json();
+            renderDevices(devices);
+        }
+        
+        function renderTasks(tasks) {
+            const container = document.getElementById('task-list');
+            if (tasks.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 48px; margin-bottom: 10px;">🔬</div>
+                        <p>暂无任务，开始创建一个吧！</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = tasks.map(task => `
+                <div class="task-item" onclick="showTaskDetail('${task.task_id}')">
+                    <div class="task-topic">${task.topic}</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${task.progress}%"></div>
+                    </div>
+                    <div class="task-meta">
+                        <span>${formatTime(task.created_at)}</span>
+                        <span class="status-badge status-${task.status}">${getStatusText(task.status)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function renderDevices(devices) {
+            const container = document.getElementById('device-grid');
+            if (devices.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1 / -1;">
+                        <div style="font-size: 48px; margin-bottom: 10px;">📱</div>
+                        <p>暂无配对设备</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = devices.map(device => `
+                <div class="device-card ${device.device_id === currentDeviceId ? 'active' : ''}">
+                    <div class="device-icon">${getDeviceIcon(device.device_type)}</div>
+                    <div class="device-name">${device.device_name}</div>
+                    <div class="device-type">${getDeviceTypeText(device.device_type)}</div>
+                    <div class="online-dot ${device.is_online ? '' : 'offline'}"></div>
+                </div>
+            `).join('');
+        }
+        
+        function getDeviceIcon(type) {
+            const icons = {
+                'mobile': '📱',
+                'desktop': '💻',
+                'web': '🌐'
+            };
+            return icons[type] || '📦';
+        }
+        
+        function getDeviceTypeText(type) {
+            const texts = {
+                'mobile': '移动端',
+                'desktop': '桌面端',
+                'web': '网页端'
+            };
+            return texts[type] || type;
+        }
+        
+        function getStatusText(status) {
+            const texts = {
+                'pending': '等待中',
+                'running': '运行中',
+                'completed': '已完成',
+                'failed': '失败'
+            };
+            return texts[status] || status;
+        }
+        
+        function formatTime(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diff = now - date;
+            
+            if (diff < 60000) return '刚刚';
+            if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`;
+            if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`;
+            return date.toLocaleDateString('zh-CN');
+        }
+        
+        async function createTask() {
+            const topic = document.getElementById('topic-input').value.trim();
+            if (!topic) {
+                showToast('请输入研究主题');
+                return;
+            }
+            
+            const response = await fetch(`/tasks?topic=${encodeURIComponent(topic)}&device_id=${currentDeviceId}`, {
+                method: 'POST'
+            });
+            
+            if (response.ok) {
+                document.getElementById('topic-input').value = '';
+                showToast('任务已创建');
+                await loadTasks();
+            } else {
+                showToast('创建失败，请重试');
+            }
+        }
+        
+        function showTaskDetail(taskId) {
+            const modal = document.getElementById('task-detail-modal');
+            document.getElementById('modal-body').innerHTML = `<p>加载中...</p>`;
+            modal.classList.add('active');
+            
+            fetch(`/tasks?device_id=${currentDeviceId}`)
+                .then(response => response.json())
+                .then(tasks => {
+                    const task = tasks.find(t => t.task_id === taskId);
+                    if (task) {
+                        document.getElementById('modal-body').innerHTML = `
+                            <p><strong>主题:</strong> ${task.topic}</p>
+                            <p><strong>状态:</strong> ${getStatusText(task.status)}</p>
+                            <p><strong>进度:</strong> ${task.progress}%</p>
+                            <p><strong>创建时间:</strong> ${formatTime(task.created_at)}</p>
+                            <p><strong>来源设备:</strong> ${task.source_device}</p>
+                        `;
+                    }
+                });
+        }
+        
+        function closeModal() {
+            document.getElementById('task-detail-modal').classList.remove('active');
+        }
+        
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.tab:nth-child(${tab === 'tasks' ? 1 : 2})`).classList.add('active');
+            
+            document.getElementById('tasks-section').style.display = tab === 'tasks' ? 'block' : 'none';
+            document.getElementById('devices-section').style.display = tab === 'devices' ? 'block' : 'none';
+        }
+        
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+        
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            wsConnection = new WebSocket(`${protocol}//${window.location.host}/ws/v1/tasks`);
+            
+            wsConnection.onopen = () => {
+                console.log('WebSocket connected');
+            };
+            
+            wsConnection.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.type === 'task_update') {
+                    loadTasks();
+                }
+            };
+            
+            wsConnection.onclose = () => {
+                setTimeout(connectWebSocket, 5000);
+            };
+        }
+        
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

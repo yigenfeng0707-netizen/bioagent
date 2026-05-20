@@ -3,7 +3,7 @@ BioAgent Orchestrator - Main coordinator for all agent modules
 """
 
 import logging
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Any
 from pathlib import Path
 from datetime import datetime
 from dataclasses import dataclass, field
@@ -16,23 +16,43 @@ from .agents.experimental_agent import ExperimentDesignAgent
 
 logger = logging.getLogger(__name__)
 
+# Constants
+DEFAULT_MAX_PAPERS = 50
+MAX_PAPERS_LIMIT = 1000
+MIN_PAPERS_LIMIT = 1
+DEFAULT_SIGNIFICANCE_THRESHOLD = 0.05
+DEFAULT_FOLD_CHANGE_THRESHOLD = 2.0
+DEFAULT_OUTPUT_DIR = "output"
+DEFAULT_BUDGET = 10000.0
+DEFAULT_TIMELINE_WEEKS = 14
+DEFAULT_MAX_WORDS = 9000
+DEFAULT_TEMPLATE = "iclr"
+
+# Default genes for sample data generation
+DEFAULT_SAMPLE_GENES = [
+    "TP53", "BRCA1", "BRCA2", "EGFR", "MYC", "PTEN", "AKT1", "KRAS",
+    "VEGFA", "BCL2", "CDKN2A", "RB1", "APC", "PIK3CA", "BRAF",
+    "NRAS", "JAK2", "STAT3", "MTOR", "NOTCH1", "WNT1", "ATM",
+    "CHEK2", "PALB2", "RAD51", "BARD1", "CDH1", "STK11", "SMAD4"
+]
+
 
 @dataclass
 class PipelineConfig:
     """Configuration for the BioAgent pipeline"""
     topic: str = ""
-    output_dir: str = "output"
-    max_papers: int = 50
-    significance_threshold: float = 0.05
-    fold_change_threshold: float = 2.0
+    output_dir: str = DEFAULT_OUTPUT_DIR
+    max_papers: int = DEFAULT_MAX_PAPERS
+    significance_threshold: float = DEFAULT_SIGNIFICANCE_THRESHOLD
+    fold_change_threshold: float = DEFAULT_FOLD_CHANGE_THRESHOLD
     
     def validate(self) -> bool:
         """Validate configuration parameters"""
         if not self.topic or not self.topic.strip():
             raise ValueError("Topic cannot be empty")
         
-        if self.max_papers < 1 or self.max_papers > 1000:
-            raise ValueError("max_papers must be between 1 and 1000")
+        if self.max_papers < MIN_PAPERS_LIMIT or self.max_papers > MAX_PAPERS_LIMIT:
+            raise ValueError(f"max_papers must be between {MIN_PAPERS_LIMIT} and {MAX_PAPERS_LIMIT}")
         
         if not (0 < self.significance_threshold <= 1):
             raise ValueError("significance_threshold must be in (0, 1]")
@@ -64,14 +84,19 @@ class BioAgentOrchestrator:
         self._setup_logging()
         self._initialize_agents()
     
-    def _setup_logging(self):
+    def _setup_logging(self) -> None:
         """Configure logging for the orchestrator"""
+        log_format = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
         logging.basicConfig(
             level=logging.INFO,
-            format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+            format=log_format,
+            handlers=[
+                logging.StreamHandler(),
+                logging.FileHandler('bioagent.log', encoding='utf-8')
+            ]
         )
     
-    def _initialize_agents(self):
+    def _initialize_agents(self) -> None:
         """Initialize all agent modules"""
         logger.info("Initializing agent modules...")
         
@@ -88,14 +113,14 @@ class BioAgentOrchestrator:
         
         self.paper_agent = PaperWritingAgent(
             config=self.base_config,
-            template="iclr",
-            max_words=9000
+            template=DEFAULT_TEMPLATE,
+            max_words=DEFAULT_MAX_WORDS
         )
         
         self.experiment_agent = ExperimentDesignAgent(
             config=self.base_config,
-            budget=10000.0,
-            timeline_weeks=14
+            budget=DEFAULT_BUDGET,
+            timeline_weeks=DEFAULT_TIMELINE_WEEKS
         )
         
         logger.info("All agents initialized successfully")
@@ -113,8 +138,8 @@ class BioAgentOrchestrator:
     def run(
         self,
         topic: Optional[str] = None,
-        gene_data: Optional[List[Dict]] = None
-    ) -> Dict:
+        gene_data: Optional[List[Dict[str, Any]]] = None
+    ) -> Dict[str, Any]:
         """
         Execute the complete BioAgent pipeline.
         
@@ -132,8 +157,9 @@ class BioAgentOrchestrator:
         
         logger.info(f"Starting BioAgent pipeline for: {self.config.topic}")
         start_time = datetime.now()
+        current_step = "initialization"
         
-        results = {
+        results: Dict[str, Any] = {
             "pipeline_id": f"bioagent_{start_time.strftime('%Y%m%d_%H%M%S')}",
             "topic": self.config.topic,
             "config": {
@@ -148,6 +174,7 @@ class BioAgentOrchestrator:
         
         try:
             # Step 1: Literature Search
+            current_step = "literature_search"
             logger.info("Step 1/4: Literature Search")
             results['steps']['literature'] = self.literature_agent.search_and_review(
                 query=self.config.topic,
@@ -155,6 +182,7 @@ class BioAgentOrchestrator:
             )
             
             # Step 2: Data Analysis
+            current_step = "data_analysis"
             logger.info("Step 2/4: Data Analysis")
             if gene_data is None:
                 # Generate sample data for demonstration
@@ -166,6 +194,7 @@ class BioAgentOrchestrator:
             )
             
             # Step 3: Experiment Design
+            current_step = "experiment_design"
             logger.info("Step 3/4: Experiment Design")
             results['steps']['experiment'] = self.experiment_agent.design_experiment(
                 topic=self.config.topic,
@@ -174,6 +203,7 @@ class BioAgentOrchestrator:
             )
             
             # Step 4: Paper Generation
+            current_step = "paper_generation"
             logger.info("Step 4/4: Paper Generation")
             results['steps']['paper'] = self.paper_agent.generate_paper(
                 topic=self.config.topic,
@@ -195,29 +225,27 @@ class BioAgentOrchestrator:
             logger.info(f"Pipeline completed in {duration:.2f} seconds")
             
         except Exception as e:
-            logger.error(f"Pipeline failed: {e}")
+            logger.error(
+                f"Pipeline failed at step '{current_step}': {e}",
+                exc_info=True
+            )
             results.update({
                 "status": "failed",
                 "error": str(e),
-                "failed_at": datetime.now().isoformat()
+                "error_type": type(e).__name__,
+                "failed_at": datetime.now().isoformat(),
+                "failed_step": current_step
             })
-            raise
+            # Don't re-raise, let caller handle the failed result
         
         return results
     
-    def _generate_sample_data(self) -> List[Dict]:
+    def _generate_sample_data(self) -> List[Dict[str, Any]]:
         """Generate sample gene expression data for demonstration"""
         import numpy as np
         
-        genes = [
-            "TP53", "BRCA1", "BRCA2", "EGFR", "MYC", "PTEN", "AKT1", "KRAS",
-            "VEGFA", "BCL2", "CDKN2A", "RB1", "APC", "PIK3CA", "BRAF",
-            "NRAS", "JAK2", "STAT3", "MTOR", "NOTCH1", "WNT1", "ATM",
-            "CHEK2", "PALB2", "RAD51", "BARD1", "CDH1", "STK11", "SMAD4"
-        ]
-        
         sample_data = []
-        for i, gene in enumerate(genes):
+        for i, gene in enumerate(DEFAULT_SAMPLE_GENES):
             log2fc = np.random.uniform(-3, 3)
             p_value = np.random.uniform(0, 0.001) if abs(log2fc) > 1 else np.random.uniform(0.01, 1)
             
@@ -237,7 +265,7 @@ class BioAgentOrchestrator:
         
         return sample_data
     
-    def _generate_summary(self, results: Dict) -> str:
+    def _generate_summary(self, results: Dict[str, Any]) -> str:
         """Generate human-readable summary of pipeline results"""
         lit_count = results.get('steps', {}).get('literature', {}).get('total_papers', 0)
         sig_genes = results.get('steps', {}).get('analysis', {}).get('significant_genes', 0)

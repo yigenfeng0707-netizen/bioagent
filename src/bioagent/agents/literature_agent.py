@@ -3,13 +3,50 @@ Literature Agent - Handles literature search, retrieval, and summarization
 """
 
 import logging
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Any
 from datetime import datetime
+from functools import lru_cache
 import xml.etree.ElementTree as ET
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
 from ..config import Config
 
 logger = logging.getLogger(__name__)
+
+# Constants
+DEFAULT_MAX_RESULTS = 50
+DEFAULT_MIN_RELEVANCE = 0.0
+DEFAULT_TIMEOUT = 30
+MAX_RETRIES = 3
+BACKOFF_FACTOR = 1
+STATUS_FORCELIST = [502, 503, 504]
+PUBMED_FETCH_LIMIT = 10
+MAX_AUTHORS_DISPLAY = 5
+
+
+def create_retry_session(
+    retries: int = MAX_RETRIES,
+    backoff_factor: float = BACKOFF_FACTOR,
+    status_forcelist: List[int] = None
+) -> requests.Session:
+    """Create a requests session with retry logic"""
+    if status_forcelist is None:
+        status_forcelist = STATUS_FORCELIST
+    
+    session = requests.Session()
+    retry = Retry(
+        total=retries,
+        read=retries,
+        connect=retries,
+        backoff_factor=backoff_factor,
+        status_forcelist=status_forcelist,
+    )
+    adapter = HTTPAdapter(max_retries=retry)
+    session.mount('http://', adapter)
+    session.mount('https://', adapter)
+    return session
 
 
 class LiteratureAgent:
@@ -22,9 +59,9 @@ class LiteratureAgent:
         self,
         config: Optional[Config] = None,
         databases: Optional[List[str]] = None,
-        max_results: int = 50,
+        max_results: int = DEFAULT_MAX_RESULTS,
         api_key: Optional[str] = None,
-        min_relevance: float = 0.0
+        min_relevance: float = DEFAULT_MIN_RELEVANCE
     ):
         self.config = config or Config()
         self.databases = databases or ['pubmed', 'biorxiv']
@@ -35,8 +72,11 @@ class LiteratureAgent:
         self.pubmed_base_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
         self.biorxiv_base_url = "https://api.biorxiv.org"
         self.arxiv_base_url = "http://export.arxiv.org/api/query"
+        
+        # Create session with retry logic
+        self.session = create_retry_session()
     
-    def search(self, topic: str) -> List[Dict]:
+    def search(self, topic: str) -> List[Dict[str, Any]]:
         """
         Search for papers by topic (main interface for tests)
         
@@ -60,7 +100,7 @@ class LiteratureAgent:
         
         return papers
     
-    def _calculate_relevance(self, paper: Dict, topic: str) -> float:
+    def _calculate_relevance(self, paper: Dict[str, Any], topic: str) -> float:
         """Calculate relevance score for a paper"""
         score = 0.5
         
@@ -78,15 +118,15 @@ class LiteratureAgent:
         
         return min(score, 1.0)
     
-    def filter_by_relevance(self, papers: List[Dict]) -> List[Dict]:
+    def filter_by_relevance(self, papers: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Filter papers by minimum relevance score"""
         return [p for p in papers if p.get('relevance_score', 0) >= self.min_relevance]
     
-    def limit_results(self, papers: List[Dict]) -> List[Dict]:
+    def limit_results(self, papers: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Limit number of results to max_results"""
         return papers[:self.max_results]
     
-    def sort_by_relevance(self, papers: List[Dict]) -> List[Dict]:
+    def sort_by_relevance(self, papers: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Sort papers by relevance score (descending)"""
         return sorted(papers, key=lambda x: x.get('relevance_score', 0), reverse=True)
     
@@ -95,18 +135,20 @@ class LiteratureAgent:
         from ..utils.text import extract_keywords as utils_extract_keywords
         return utils_extract_keywords(text, top_n=10)
     
+    @lru_cache(maxsize=128)
     def search_and_review(
         self,
         query: str,
-        databases: List[str] = ["pubmed", "biorxiv"],
-        max_results: int = 50
-    ) -> Dict:
+        databases: tuple = ("pubmed", "biorxiv"),
+        max_results: int = DEFAULT_MAX_RESULTS
+    ) -> Dict[str, Any]:
         """
         Search literature and generate comprehensive review.
+        Results are cached for improved performance.
         
         Args:
             query: Search query
-            databases: List of databases to search
+            databases: Tuple of databases to search
             max_results: Maximum number of results per database
         
         Returns:
@@ -126,14 +168,14 @@ class LiteratureAgent:
         
         return {
             "query": query,
-            "databases": databases,
+            "databases": list(databases),
             "results": all_results,
             "total_papers": sum(len(r) for r in all_results.values()),
             "review_summary": review,
             "timestamp": datetime.now().isoformat()
         }
     
-    def search_pubmed(self, query: str, max_results: int = 50) -> List[Dict]:
+    def search_pubmed(self, query: str, max_results: int = DEFAULT_MAX_RESULTS) -> List[Dict[str, Any]]:
         """Search PubMed database"""
         logger.info(f"Searching PubMed for: {query}")
         
@@ -147,7 +189,11 @@ class LiteratureAgent:
                 "sort": "relevance"
             }
             
-            response = requests.get(search_url, params=search_params, timeout=30)
+            response = self.session.get(
+                search_url, 
+                params=search_params, 
+                timeout=DEFAULT_TIMEOUT
+            )
             response.raise_for_status()
             data = response.json()
             ids = data['esearchresult']['idlist']
@@ -156,14 +202,20 @@ class LiteratureAgent:
                 logger.info("No results found in PubMed")
                 return []
             
-            return self.fetch_pubmed_details(ids[:min(10, len(ids))])
+            return self.fetch_pubmed_details(ids[:min(PUBMED_FETCH_LIMIT, len(ids))])
             
-        except Exception as e:
+        except requests.exceptions.RequestException as e:
             logger.error(f"PubMed search failed: {e}")
             return []
+        except Exception as e:
+            logger.error(f"Unexpected error in PubMed search: {e}")
+            return []
     
-    def fetch_pubmed_details(self, ids: List[str]) -> List[Dict]:
+    def fetch_pubmed_details(self, ids: List[str]) -> List[Dict[str, Any]]:
         """Fetch detailed information from PubMed"""
+        if not ids:
+            return []
+            
         fetch_url = f"{self.pubmed_base_url}/efetch.fcgi"
         params = {
             "db": "pubmed",
@@ -173,7 +225,7 @@ class LiteratureAgent:
         }
         
         try:
-            response = requests.get(fetch_url, params=params, timeout=30)
+            response = self.session.get(fetch_url, params=params, timeout=DEFAULT_TIMEOUT)
             response.raise_for_status()
             
             papers = []
@@ -186,11 +238,14 @@ class LiteratureAgent:
             
             return papers
             
-        except Exception as e:
+        except requests.exceptions.RequestException as e:
             logger.error(f"Failed to fetch PubMed details: {e}")
             return []
+        except ET.ParseError as e:
+            logger.error(f"Failed to parse PubMed XML: {e}")
+            return []
     
-    def parse_pubmed_article(self, article) -> Optional[Dict]:
+    def parse_pubmed_article(self, article) -> Optional[Dict[str, Any]]:
         """Parse PubMed XML article"""
         try:
             title = article.find('.//ArticleTitle')
@@ -217,7 +272,7 @@ class LiteratureAgent:
             
             return {
                 "title": title,
-                "authors": authors[:5],
+                "authors": authors[:MAX_AUTHORS_DISPLAY],
                 "year": year,
                 "abstract": abstract,
                 "pmid": pmid,
@@ -227,13 +282,13 @@ class LiteratureAgent:
             logger.error(f"Failed to parse article: {e}")
             return None
     
-    def search_biorxiv(self, query: str, max_results: int = 50) -> List[Dict]:
+    def search_biorxiv(self, query: str, max_results: int = DEFAULT_MAX_RESULTS) -> List[Dict[str, Any]]:
         """Search bioRxiv preprint server"""
         logger.info(f"Searching bioRxiv for: {query}")
         
         try:
             url = f"{self.biorxiv_base_url}/details/biorxiv/2024-01-01/2026-12-31/{max_results}"
-            response = requests.get(url, timeout=30)
+            response = self.session.get(url, timeout=DEFAULT_TIMEOUT)
             response.raise_for_status()
             data = response.json()
             
@@ -244,7 +299,7 @@ class LiteratureAgent:
                        query.lower() in paper.get('abstract', '').lower():
                         papers.append({
                             "title": paper.get('title', ''),
-                            "authors": paper.get('authors', '').split('; ')[:5],
+                            "authors": paper.get('authors', '').split('; ')[:MAX_AUTHORS_DISPLAY],
                             "year": paper.get('date', '')[:4],
                             "abstract": paper.get('abstract', ''),
                             "doi": paper.get('doi', ''),
@@ -253,11 +308,14 @@ class LiteratureAgent:
             
             return papers[:max_results]
             
-        except Exception as e:
+        except requests.exceptions.RequestException as e:
             logger.error(f"bioRxiv search failed: {e}")
             return []
+        except Exception as e:
+            logger.error(f"Unexpected error in bioRxiv search: {e}")
+            return []
     
-    def search_arxiv(self, query: str, max_results: int = 50) -> List[Dict]:
+    def search_arxiv(self, query: str, max_results: int = DEFAULT_MAX_RESULTS) -> List[Dict[str, Any]]:
         """Search arXiv preprint server"""
         logger.info(f"Searching arXiv for: {query}")
         
@@ -265,21 +323,22 @@ class LiteratureAgent:
             search_query = f"all:{query}"
             url = f"{self.arxiv_base_url}?search_query={search_query}&start=0&max_results={max_results}"
             
-            response = requests.get(url, timeout=30)
+            response = self.session.get(url, timeout=DEFAULT_TIMEOUT)
             response.raise_for_status()
             
             papers = []
             root = ET.fromstring(response.content)
             
-            for entry in root.findall('{http://www.w3.org/2005/Atom}entry'):
-                title = entry.find('{http://www.w3.org/2005/Atom}title')
-                summary = entry.find('{http://www.w3.org/2005/Atom}summary')
-                published = entry.find('{http://www.w3.org/2005/Atom}published')
-                authors = entry.findall('{http://www.w3.org/2005/Atom}author')
+            ns = {'atom': 'http://www.w3.org/2005/Atom'}
+            for entry in root.findall('atom:entry', ns):
+                title = entry.find('atom:title', ns)
+                summary = entry.find('atom:summary', ns)
+                published = entry.find('atom:published', ns)
+                authors = entry.findall('atom:author', ns)
                 
                 author_names = []
-                for author in authors[:5]:
-                    name = author.find('{http://www.w3.org/2005/Atom}name')
+                for author in authors[:MAX_AUTHORS_DISPLAY]:
+                    name = author.find('atom:name', ns)
                     if name is not None:
                         author_names.append(name.text)
                 
@@ -293,11 +352,14 @@ class LiteratureAgent:
             
             return papers
             
-        except Exception as e:
+        except requests.exceptions.RequestException as e:
             logger.error(f"arXiv search failed: {e}")
             return []
+        except ET.ParseError as e:
+            logger.error(f"Failed to parse arXiv XML: {e}")
+            return []
     
-    def generate_review_summary(self, results: Dict, query: str) -> str:
+    def generate_review_summary(self, results: Dict[str, List[Dict[str, Any]]], query: str) -> str:
         """Generate a comprehensive literature review summary"""
         total_papers = sum(len(r) for r in results.values())
         

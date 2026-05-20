@@ -99,8 +99,6 @@ class Config:
 
 def ensure_directory(path: str) -> str:
     """Ensure directory exists, create if necessary"""
-    from pathlib import Path
-    
     p = Path(path)
     p.mkdir(parents=True, exist_ok=True)
     return str(p)

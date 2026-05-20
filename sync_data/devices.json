@@ -1,0 +1,22 @@
+{
+  "dfa2a5ac-70b3-440e-bf92-0a77c85ea544": {
+    "device_id": "dfa2a5ac-70b3-440e-bf92-0a77c85ea544",
+    "device_name": "Mobile Phone",
+    "device_type": "mobile",
+    "paired_devices": [
+      "7cccd710-21a0-4500-80c5-cc0730c94a72"
+    ],
+    "is_online": true,
+    "last_active": "2026-05-13T13:31:03.169309"
+  },
+  "7cccd710-21a0-4500-80c5-cc0730c94a72": {
+    "device_id": "7cccd710-21a0-4500-80c5-cc0730c94a72",
+    "device_name": "Desktop PC",
+    "device_type": "desktop",
+    "paired_devices": [
+      "dfa2a5ac-70b3-440e-bf92-0a77c85ea544"
+    ],
+    "is_online": true,
+    "last_active": "2026-05-13T13:35:29.606403"
+  }
+}
