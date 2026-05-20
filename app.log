@@ -1,0 +1,26 @@
+nohup: ignoring input
+INFO:     Started server process [4754]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:47644 - "GET /health HTTP/1.1" 200 OK
+INFO:     183.128.106.164:50897 - "GET / HTTP/1.1" 200 OK
+INFO:     183.128.106.164:58997 - "GET /api/literature?topic=BRCA1%20mutations%20in%20breast%20cancer&count=20 HTTP/1.1" 200 OK
+INFO:     183.128.106.164:49727 - "GET /api/literature?topic=BRCA1&count=3 HTTP/1.1" 200 OK
+INFO:     183.128.106.164:59884 - "POST /api/analysis HTTP/1.1" 200 OK
+INFO:     183.128.106.164:54182 - "GET /api/paper?topic=TP53&type=research HTTP/1.1" 200 OK
+INFO:     183.128.106.164:65504 - "POST /api/experiment HTTP/1.1" 200 OK
+INFO:     160.119.71.12:53078 - "POST / HTTP/1.1" 405 Method Not Allowed
+INFO:     160.119.71.12:53072 - "POST / HTTP/1.1" 405 Method Not Allowed
+INFO:     160.119.71.12:46250 - "POST /_next HTTP/1.1" 404 Not Found
+INFO:     160.119.71.12:46262 - "POST /_next HTTP/1.1" 404 Not Found
+INFO:     160.119.71.12:43074 - "POST /api HTTP/1.1" 404 Not Found
+INFO:     160.119.71.12:43088 - "POST /api HTTP/1.1" 404 Not Found
+INFO:     160.119.71.12:43110 - "POST /_next/server HTTP/1.1" 404 Not Found
+INFO:     160.119.71.12:43114 - "POST /_next/server HTTP/1.1" 404 Not Found
+INFO:     160.119.71.12:60458 - "POST /app HTTP/1.1" 404 Not Found
+INFO:     160.119.71.12:60470 - "POST /app HTTP/1.1" 404 Not Found
+INFO:     183.128.106.164:57431 - "POST /api/experiment HTTP/1.1" 200 OK
+INFO:     160.119.71.12:60474 - "POST /api/route HTTP/1.1" 404 Not Found
+INFO:     160.119.71.12:60476 - "POST /api/route HTTP/1.1" 404 Not Found
+INFO:     183.128.106.164:64294 - "GET /api/paper?topic=TP53%E5%9C%A8%E4%B9%B3%E8%85%BA%E7%99%8C%E4%B8%AD%E7%9A%84%E4%BD%9C%E7%94%A8%E6%9C%BA%E5%88%B6&type=research HTTP/1.1" 200 OK

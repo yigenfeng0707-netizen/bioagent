@@ -1,0 +1,13 @@
+version: '3.8'
+services:
+  app:
+    image: python:3.11-slim
+    container_name: bioagent-app
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./:/app
+    working_dir: /app
+    command: bash -c "pip install fastapi uvicorn && python app.py"
+    environment:
+      - APP_MODE=beta

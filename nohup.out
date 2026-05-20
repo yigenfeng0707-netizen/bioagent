@@ -1,0 +1,12 @@
+INFO:     Started server process [4739]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:52014 - "GET /health HTTP/1.1" 200 OK
+INFO:     183.128.106.164:54029 - "GET /health HTTP/1.1" 200 OK
+INFO:     183.128.106.164:64054 - "GET / HTTP/1.1" 200 OK
+INFO:     183.128.106.164:64054 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [4739]
