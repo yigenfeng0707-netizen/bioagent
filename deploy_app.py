@@ -1867,6 +1867,11 @@ HTML_PAGE = r"""<!DOCTYPE html>
             <button class="btn-send-code" id="btnSendCode" onclick="sendCode()">发送验证码</button>
           </div>
           <div class="error-msg" id="regEmailErr"></div>
+          <!-- 开发模式：验证码显示框（放在步骤1，点击发送后立即显示） -->
+          <div class="code-display" id="codeDisplay">
+            <p>开发模式：验证码已生成，请复制以下验证码：</p>
+            <div class="code-value" id="codeValue"></div>
+          </div>
         </div>
       </div>
 
@@ -1876,10 +1881,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
           <label>邮箱验证码</label>
           <input type="text" id="regCode" placeholder="请输入6位数字验证码" maxlength="6">
           <div class="error-msg" id="regCodeErr"></div>
-          <!-- 开发模式：验证码显示框 -->
-          <div class="code-display" id="codeDisplay">
-            <p>开发模式：验证码已生成，请复制以下验证码：</p>
-            <div class="code-value" id="codeValue"></div>
+          <!-- 步骤2也显示验证码，方便用户查看 -->
+          <div class="code-display show" id="codeDisplay2">
+            <p>您的验证码是：</p>
+            <div class="code-value" id="codeValue2"></div>
           </div>
         </div>
         <button class="btn btn-secondary" onclick="regBackTo1()" style="margin-bottom:12px">返回修改邮箱</button>
@@ -2196,8 +2201,11 @@ async function sendCode() {
     // 开发模式：显示验证码
     if (res.code) {
       currentCode = res.code;
+      // 步骤1显示验证码
       document.getElementById('codeValue').textContent = res.code;
       document.getElementById('codeDisplay').classList.add('show');
+      // 步骤2也显示验证码
+      document.getElementById('codeValue2').textContent = res.code;
       showToast('验证码已生成，请查看下方显示的验证码', 'success');
     } else {
       showToast('验证码已发送到您的邮箱', 'success');
@@ -2308,6 +2316,7 @@ async function regNext() {
         currentCode = res.code;
         document.getElementById('codeValue').textContent = res.code;
         document.getElementById('codeDisplay').classList.add('show');
+        document.getElementById('codeValue2').textContent = res.code;
       }
     } catch (e) {
       errEl.textContent = e.message;
