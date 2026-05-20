@@ -1841,7 +1841,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
     </div>
   </div>
   <div class="developer-credit">
-    Developed by <a href="#">RobertFeng</a>, HangZhou | © 2024 BioAgent
+    Developed by <a href="#">RobertFeng</a>, HangZhou | © 2026 BioAgent
   </div>
 </div>
 
