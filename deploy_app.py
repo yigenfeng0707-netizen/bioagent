@@ -30,6 +30,19 @@ DATA_DIR = "/opt/bioagent/data"
 USERS_FILE = os.path.join(DATA_DIR, "users.json")
 CODES_FILE = os.path.join(DATA_DIR, "codes.json")
 HISTORY_FILE = os.path.join(DATA_DIR, "history.json")
+ORDERS_FILE = os.path.join(DATA_DIR, "orders.json")
+
+# 支付配置（模拟模式）
+PAYMENT_CONFIG = {
+    "enabled": True,
+    "mode": "demo",  # demo, alipay, wechat, yungouos
+    "currency": "CNY",
+    "products": [
+        {"id": "basic", "name": "基础版会员", "price": 29.9, "days": 30, "description": "每日100次AI分析额度"},
+        {"id": "pro", "name": "专业版会员", "price": 99.9, "days": 30, "description": "每日500次AI分析额度+优先客服"},
+        {"id": "enterprise", "name": "企业版会员", "price": 299.9, "days": 30, "description": "无限次AI分析+专属客服+API访问"},
+    ]
+}
 
 JWT_SECRET = "bioagent_secret_key_2024_change_in_production"
 JWT_ALGORITHM = "HS256"
@@ -60,6 +73,9 @@ def ensure_data_dir():
             json.dump({}, f)
     if not os.path.exists(HISTORY_FILE):
         with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+            json.dump({}, f)
+    if not os.path.exists(ORDERS_FILE):
+        with open(ORDERS_FILE, "w", encoding="utf-8") as f:
             json.dump({}, f)
 
 
@@ -292,11 +308,23 @@ async def login(req: LoginRequest):
 @app.get("/api/user/profile")
 async def get_profile(user=Depends(get_current_user)):
     """获取用户信息"""
+    membership = user.get("membership", {})
+    is_member = False
+    if membership and membership.get("expires_at"):
+        is_member = datetime.fromisoformat(membership["expires_at"]) > datetime.now()
+    
     return {
         "email": user["email"],
         "created_at": user["created_at"],
         "avatar": user.get("avatar", ""),
-        "settings": user.get("settings", {})
+        "settings": user.get("settings", {}),
+        "membership": {
+            "is_member": is_member,
+            "level": membership.get("level") if is_member else None,
+            "name": membership.get("name") if is_member else "免费用户",
+            "expires_at": membership.get("expires_at") if is_member else None,
+            "daily_quota": membership.get("daily_quota", 10) if is_member else 10
+        }
     }
 
 
@@ -307,6 +335,162 @@ async def get_history(user=Depends(get_current_user)):
     return {
         "success": True,
         "history": history.get(user["email"], [])
+    }
+
+
+# ============================================================
+# 支付系统 API
+# ============================================================
+
+class PaymentRequest(BaseModel):
+    product_id: str
+    payment_method: str = "alipay"  # alipay, wechat
+
+
+@app.get("/api/payment/products")
+async def get_products():
+    """获取产品列表"""
+    return {
+        "success": True,
+        "products": PAYMENT_CONFIG["products"],
+        "currency": PAYMENT_CONFIG["currency"]
+    }
+
+
+@app.post("/api/payment/create")
+async def create_payment(req: PaymentRequest, user=Depends(get_current_user)):
+    """创建支付订单"""
+    # 查找产品
+    product = next((p for p in PAYMENT_CONFIG["products"] if p["id"] == req.product_id), None)
+    if not product:
+        raise HTTPException(status_code=400, detail="产品不存在")
+    
+    # 生成订单号
+    order_id = f"ORDER{datetime.now().strftime('%Y%m%d%H%M%S')}{random.randint(1000, 9999)}"
+    
+    # 创建订单
+    orders = read_json(ORDERS_FILE)
+    orders[order_id] = {
+        "order_id": order_id,
+        "email": user["email"],
+        "product_id": product["id"],
+        "product_name": product["name"],
+        "amount": product["price"],
+        "currency": PAYMENT_CONFIG["currency"],
+        "payment_method": req.payment_method,
+        "status": "pending",  # pending, paid, expired
+        "created_at": datetime.now().isoformat(),
+        "paid_at": None,
+        "expires_at": (datetime.now() + timedelta(minutes=30)).isoformat()
+    }
+    write_json(ORDERS_FILE, orders)
+    
+    # 模拟模式：直接生成支付二维码URL
+    if PAYMENT_CONFIG["mode"] == "demo":
+        # 模拟支付二维码（实际项目中这里应该是真实的支付链接）
+        qr_data = f"DEMO_PAY:{order_id}:{product['price']}"
+        return {
+            "success": True,
+            "order_id": order_id,
+            "amount": product["price"],
+            "currency": PAYMENT_CONFIG["currency"],
+            "product_name": product["name"],
+            "payment_method": req.payment_method,
+            "mode": "demo",
+            "qr_code": f"https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={order_id}",
+            "expires_at": orders[order_id]["expires_at"],
+            "message": "模拟支付模式：请使用模拟支付按钮完成支付"
+        }
+    
+    return {
+        "success": True,
+        "order_id": order_id,
+        "amount": product["price"],
+        "currency": PAYMENT_CONFIG["currency"],
+        "product_name": product["name"]
+    }
+
+
+@app.post("/api/payment/simulate")
+async def simulate_payment(order_id: str, user=Depends(get_current_user)):
+    """模拟支付完成（仅用于演示）"""
+    orders = read_json(ORDERS_FILE)
+    order = orders.get(order_id)
+    
+    if not order:
+        raise HTTPException(status_code=404, detail="订单不存在")
+    
+    if order["email"] != user["email"]:
+        raise HTTPException(status_code=403, detail="无权操作此订单")
+    
+    if order["status"] == "paid":
+        return {"success": True, "message": "订单已支付"}
+    
+    # 更新订单状态
+    order["status"] = "paid"
+    order["paid_at"] = datetime.now().isoformat()
+    orders[order_id] = order
+    write_json(ORDERS_FILE, orders)
+    
+    # 更新用户会员信息
+    users = read_json(USERS_FILE)
+    for u in users:
+        if u["email"] == user["email"]:
+            # 计算会员到期时间
+            product = next((p for p in PAYMENT_CONFIG["products"] if p["id"] == order["product_id"]), None)
+            if product:
+                existing_expire = u.get("membership", {}).get("expires_at")
+                if existing_expire and datetime.fromisoformat(existing_expire) > datetime.now():
+                    # 续费：在现有到期时间上增加
+                    new_expire = datetime.fromisoformat(existing_expire) + timedelta(days=product["days"])
+                else:
+                    # 新购或已过期
+                    new_expire = datetime.now() + timedelta(days=product["days"])
+                
+                u["membership"] = {
+                    "level": order["product_id"],
+                    "name": product["name"],
+                    "expires_at": new_expire.isoformat(),
+                    "daily_quota": 100 if order["product_id"] == "basic" else 500 if order["product_id"] == "pro" else 999999
+                }
+            break
+    write_json(USERS_FILE, users)
+    
+    return {
+        "success": True,
+        "message": "支付成功",
+        "order_id": order_id,
+        "membership": u.get("membership")
+    }
+
+
+@app.get("/api/payment/orders")
+async def get_orders(user=Depends(get_current_user)):
+    """获取用户订单列表"""
+    orders = read_json(ORDERS_FILE)
+    user_orders = [o for o in orders.values() if o["email"] == user["email"]]
+    return {
+        "success": True,
+        "orders": sorted(user_orders, key=lambda x: x["created_at"], reverse=True)
+    }
+
+
+@app.get("/api/user/membership")
+async def get_membership(user=Depends(get_current_user)):
+    """获取用户会员信息"""
+    membership = user.get("membership", {})
+    is_member = False
+    if membership and membership.get("expires_at"):
+        is_member = datetime.fromisoformat(membership["expires_at"]) > datetime.now()
+    
+    return {
+        "success": True,
+        "is_member": is_member,
+        "membership": membership if is_member else None,
+        "free_quota": {
+            "daily_limit": 10,  # 免费用户每日限额
+            "used": 0  # 实际项目中需要统计
+        }
     }
 
 
@@ -1949,6 +2133,36 @@ HTML_PAGE = r"""<!DOCTYPE html>
       <div class="info">
         <h3 id="userEmail"></h3>
         <p id="userCreated"></p>
+        <p id="userMembership" style="margin-top:4px"></p>
+      </div>
+      <div style="margin-left:auto">
+        <button class="btn btn-primary" onclick="showPaymentModal()">&#128179; 升级会员</button>
+      </div>
+    </div>
+
+    <!-- 支付弹窗 -->
+    <div id="paymentModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:3000;align-items:center;justify-content:center">
+      <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:32px;max-width:600px;width:90%;max-height:80vh;overflow-y:auto">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+          <h2 style="margin:0">升级会员</h2>
+          <button onclick="closePaymentModal()" style="background:none;border:none;color:var(--text);font-size:24px;cursor:pointer">&times;</button>
+        </div>
+        <div id="paymentContent">
+          <!-- 产品列表 -->
+          <div id="productList" style="display:grid;gap:16px;margin-bottom:24px">
+            <!-- 动态加载 -->
+          </div>
+          <!-- 支付二维码区域 -->
+          <div id="paymentQR" style="display:none;text-align:center">
+            <h4 id="qrProductName"></h4>
+            <p style="color:var(--text-muted)">请使用支付宝扫码支付</p>
+            <img id="qrCodeImg" src="" alt="支付二维码" style="width:200px;height:200px;margin:16px auto;display:block">
+            <p style="font-size:24px;color:var(--primary-light);font-weight:700">¥<span id="qrAmount"></span></p>
+            <p style="color:var(--text-muted);font-size:13px">订单号：<span id="qrOrderId"></span></p>
+            <button class="btn btn-primary" onclick="simulatePayment()" style="margin-top:16px">模拟支付完成</button>
+            <button class="btn btn-secondary" onclick="backToProducts()" style="margin-top:16px">返回选择</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -2376,10 +2590,121 @@ async function loadDashboard() {
     document.getElementById('userEmail').textContent = res.email;
     document.getElementById('userAvatar').src = res.avatar || 'https://api.dicebear.com/7.x/initials/svg?seed=' + res.email;
     document.getElementById('userCreated').textContent = '注册时间：' + (res.created_at ? new Date(res.created_at).toLocaleString('zh-CN') : '未知');
+    
+    // 显示会员信息
+    if (res.membership) {
+      const m = res.membership;
+      let memberText = '';
+      if (m.is_member) {
+        const expireDate = new Date(m.expires_at).toLocaleDateString('zh-CN');
+        memberText = `会员等级：${m.name} | 到期时间：${expireDate} | 每日额度：${m.daily_quota}次`;
+      } else {
+        memberText = `会员等级：免费用户 | 每日额度：${m.daily_quota}次`;
+      }
+      document.getElementById('userMembership').textContent = memberText;
+    }
   } catch (e) {
     showToast('获取用户信息失败: ' + e.message, 'error');
   }
   updateNav();
+}
+
+// ============================================================
+// 支付功能
+// ============================================================
+
+let currentOrderId = '';
+
+function showPaymentModal() {
+  document.getElementById('paymentModal').style.display = 'flex';
+  loadProducts();
+}
+
+function closePaymentModal() {
+  document.getElementById('paymentModal').style.display = 'none';
+  backToProducts();
+}
+
+async function loadProducts() {
+  try {
+    const res = await api('/api/payment/products');
+    const list = document.getElementById('productList');
+    list.innerHTML = '';
+    
+    res.products.forEach(p => {
+      const card = document.createElement('div');
+      card.style.cssText = 'background:rgba(124,58,237,0.1);border:1px solid var(--primary-light);border-radius:12px;padding:20px;cursor:pointer;transition:all 0.3s';
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h4 style="margin:0 0 8px 0">${p.name}</h4>
+            <p style="margin:0;color:var(--text-muted);font-size:13px">${p.description}</p>
+          </div>
+          <div style="text-align:right">
+            <p style="margin:0;font-size:24px;font-weight:700;color:var(--primary-light)">¥${p.price}</p>
+            <p style="margin:0;font-size:12px;color:var(--text-muted)">/${p.days}天</p>
+          </div>
+        </div>
+      `;
+      card.onclick = () => createPayment(p.id);
+      card.onmouseover = () => card.style.background = 'rgba(124,58,237,0.2)';
+      card.onmouseout = () => card.style.background = 'rgba(124,58,237,0.1)';
+      list.appendChild(card);
+    });
+    
+    document.getElementById('productList').style.display = 'grid';
+    document.getElementById('paymentQR').style.display = 'none';
+  } catch (e) {
+    showToast('加载产品失败: ' + e.message, 'error');
+  }
+}
+
+async function createPayment(productId) {
+  try {
+    const res = await api('/api/payment/create', {
+      method: 'POST',
+      body: JSON.stringify({ product_id: productId, payment_method: 'alipay' })
+    });
+    
+    currentOrderId = res.order_id;
+    document.getElementById('qrProductName').textContent = res.product_name;
+    document.getElementById('qrAmount').textContent = res.amount;
+    document.getElementById('qrOrderId').textContent = res.order_id;
+    document.getElementById('qrCodeImg').src = res.qr_code;
+    
+    document.getElementById('productList').style.display = 'none';
+    document.getElementById('paymentQR').style.display = 'block';
+    
+    showToast('请扫码支付', 'info');
+  } catch (e) {
+    showToast('创建订单失败: ' + e.message, 'error');
+  }
+}
+
+function backToProducts() {
+  document.getElementById('productList').style.display = 'grid';
+  document.getElementById('paymentQR').style.display = 'none';
+  currentOrderId = '';
+}
+
+async function simulatePayment() {
+  if (!currentOrderId) {
+    showToast('请先选择产品', 'error');
+    return;
+  }
+  
+  try {
+    const res = await api('/api/payment/simulate?order_id=' + currentOrderId, {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+    
+    showToast('支付成功！', 'success');
+    closePaymentModal();
+    loadDashboard(); // 刷新用户信息
+  } catch (e) {
+    showToast('支付失败: ' + e.message, 'error');
+  }
 }
 
 // ============================================================
